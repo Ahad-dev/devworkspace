@@ -153,6 +153,8 @@ Shows which projects Claude Code sessions are working in (Overview → Working o
 - **Matching.** A folder is matched to a project by the repository's git remote (https and ssh forms match), then by
   the repository's local path. Anything else shows as an unlinked folder; choosing a project remembers it.
 - **Troubleshooting.** Run `claude --debug` and look for the hook lines; the script itself prints nothing and always
-  exits 0. Without `devworkspace.json` it does nothing. A revoked token gets 401 (create a new one).
+  exits 0. Without `devworkspace.json` it does nothing. A revoked token gets 401 (create a new one). The `url` must be
+  the public production address (`NEXT_PUBLIC_SITE_URL`, `https://devworkspace-alpha.vercel.app`): a deployment URL
+  behind Vercel Authentication answers every event with Vercel's own 401.
 - **Requirements.** Node 18 or later on the computer (for `fetch`), and `git` for the remote and branch.
 - **Turning it off.** Revoke the token in Settings, or remove the hooks block.
