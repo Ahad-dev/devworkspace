@@ -78,6 +78,20 @@ const components: Components = {
   table({ children }) {
     return <table>{children}</table>
   },
+  // GFM task lists ("- [ ] item") render read-only checkboxes; name their state so they aren't
+  // unlabelled form fields (WCAG 4.1.2). The item's own text follows the box.
+  input({ type, checked }) {
+    if (type !== "checkbox") return null
+    return (
+      <input
+        type="checkbox"
+        checked={Boolean(checked)}
+        disabled
+        readOnly
+        aria-label={checked ? "Done" : "Not done"}
+      />
+    )
+  },
 }
 
 export function Markdown({ children, className }: { children: string; className?: string }) {

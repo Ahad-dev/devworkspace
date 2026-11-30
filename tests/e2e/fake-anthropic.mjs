@@ -1,0 +1,78 @@
+// A local stand-in for the Claude Messages API (Plan P13.4): e2e never calls the real API, needs no
+// key and costs nothing. Playwright starts it as a second webServer and points the dev server's
+// ANTHROPIC_BASE_URL here. It answers every message with the same two drafts, suggests the first
+// project listed in the request, and counts requests so a test can prove nothing was sent.
+import http from "node:http"
+
+const port = Number(process.env.FAKE_ANTHROPIC_PORT ?? 3999)
+let count = 0
+
+const isoDay = (d) => d.toISOString().slice(0, 10)
+
+function reply(body) {
+  const first = body?.messages?.[0]?.content ?? ""
+  const text = typeof first === "string" ? first : first.map((b) => b.text ?? "").join("\n")
+  const project = /Active projects:\n- (.+)/.exec(text)?.[1] ?? null
+  const output = {
+    project,
+    tasks: [
+      {
+        title: "Add Google sign-in to the portal",
+        summary: "The client wants people to sign in to the portal with Google.",
+        checklist: ["Google button on the sign-in page", "Email sign-in keeps working"],
+        priority: "urgent",
+        due_date: isoDay(new Date(Date.now() + 4 * 86_400_000)),
+        next_action: "Create the Google OAuth client",
+      },
+      {
+        title: "Fix the invoice PDF total",
+        summary: "The total is cut off at the bottom of the invoice PDF.",
+        checklist: ["Total fully visible on A4"],
+        priority: "high",
+        due_date: null,
+        next_action: null,
+      },
+    ],
+  }
+  return {
+    id: `msg_fake_${count}`,
+    type: "message",
+    role: "assistant",
+    model: body?.model ?? "claude-opus-5-5",
+    content: [{ type: "text", text: JSON.stringify(output) }],
+    stop_reason: "end_turn",
+    stop_sequence: null,
+    usage: { input_tokens: 100, output_tokens: 100 },
+  }
+}
+
+http
+  .createServer((req, res) => {
+    const send = (status, obj) => {
+      res.writeHead(status, { "content-type": "application/json" })
+      res.end(JSON.stringify(obj))
+    }
+    if (req.method === "GET" && req.url === "/health") return send(200, { ok: true })
+    if (req.method === "GET" && req.url === "/count") return send(200, { count })
+    if (req.method === "POST" && req.url === "/reset") {
+      count = 0
+      return send(200, { count })
+    }
+    if (req.method === "POST" && req.url?.startsWith("/v1/messages")) {
+      let raw = ""
+      req.on("data", (chunk) => (raw += chunk))
+      req.on("end", () => {
+        count += 1
+        let body = null
+        try {
+          body = JSON.parse(raw)
+        } catch {
+          return send(400, { type: "error", error: { type: "invalid_request_error" } })
+        }
+        send(200, reply(body))
+      })
+      return
+    }
+    send(404, { type: "error", error: { type: "not_found_error" } })
+  })
+  .listen(port, "127.0.0.1", () => console.log(`Fake Claude API on http://127.0.0.1:${port}`))

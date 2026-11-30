@@ -38,9 +38,14 @@ Supabase (hosted dev project; Auth, Postgres + RLS, Storage), Vitest, Playwright
   never reach the server. Everything else stores references and metadata only.
 - Claude never asks for, types or reads the owner's vault master password or recovery key. Tests create throwaway vaults
   for throwaway users only.
+- "Paste from client" (Phase 13, owner's decision 2026-11-30) sends a pasted client message to Anthropic's API to draft
+  tasks, only after the secret guard passes and only once the owner presses Read; vault data and other records never
+  are. Drafts are saved only when the owner confirms. Pasted text and model replies are never logged.
 - RLS on every table. Ownership comes from `auth.uid()`, never from client-supplied `owner_id`.
-- The Supabase secret key (`SUPABASE_SECRET_KEY`) is only used in `server-only` modules and test helpers. It is never in
-  `NEXT_PUBLIC_*` vars or browser code. `.env.local` / `.env.test.local` are gitignored.
+- The Supabase secret key (`SUPABASE_SECRET_KEY`) and the Claude API key (`ANTHROPIC_API_KEY`) are only used in
+  `server-only` modules (and, for the Supabase key, test helpers). They are never in `NEXT_PUBLIC_*` vars or browser
+  code, and Claude never reads or types them. `.env.local` / `.env.test.local` are gitignored. Tests never call the real
+  Claude API: e2e points `ANTHROPIC_BASE_URL` at a local fake.
 
 ## Commands
 

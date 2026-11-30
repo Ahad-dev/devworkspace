@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Plus } from "lucide-react"
+import Link from "next/link"
+import { ClipboardPaste, Plus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -45,6 +46,14 @@ export function QuickCreateMenu() {
               {item.label}
             </DropdownMenuItem>
           ))}
+          <DropdownMenuSeparator />
+          {/* Plan P13.3: a client's message becomes draft tasks, checked before saving. */}
+          <DropdownMenuItem asChild>
+            <Link href="/tasks/paste">
+              <ClipboardPaste />
+              Paste from client
+            </Link>
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {request ? (

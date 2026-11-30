@@ -5,6 +5,11 @@ with handoffs, environment and service registries, a technical knowledge base, a
 an end-to-end encrypted password vault (values are encrypted in your browser; the server only
 ever holds ciphertext, see [docs/SECURITY.md](docs/SECURITY.md) §8), in one place.
 
+**Paste from client** (New → Paste from client) turns a client's message into draft tasks with a
+heading, summary and checklist, using the Claude API; you check the drafts before anything is
+saved. It needs a server-only `ANTHROPIC_API_KEY` ([docs/SECURITY.md](docs/SECURITY.md) §9). Tests
+never call the real API: e2e runs a local fake (`tests/e2e/fake-anthropic.mjs`).
+
 - **What it does:** [docs/DevWorkspace_Full_Product_and_Implementation_Specification.md](docs/DevWorkspace_Full_Product_and_Implementation_Specification.md)
 - **Build plan and progress:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - **Security rules:** [docs/SECURITY.md](docs/SECURITY.md)

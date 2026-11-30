@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Boxes,
+  ClipboardPaste,
   FolderKanban,
   GitCompareArrows,
   KeyRound,
@@ -61,6 +62,7 @@ export const ALL_NAV_GROUPS: NavGroup[] = [...NAV_GROUPS, PERSONAL_NAV]
 export const PALETTE_EXTRAS: NavGroup = {
   label: "More pages",
   items: [
+    { title: "Paste from client", href: "/tasks/paste", icon: ClipboardPaste },
     { title: "All services", href: "/services", icon: Boxes },
     { title: "All environments", href: "/environments", icon: Server },
     { title: "Compare environments", href: "/environments/compare", icon: GitCompareArrows },

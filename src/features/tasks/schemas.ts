@@ -28,7 +28,7 @@ const optionalUuid = z
   .transform((v) => (v === "" || v === "none" ? null : v))
 
 /** "YYYY-MM-DD" from a date input; the action turns it into end of day in the user's timezone. */
-const dueDate = z
+export const dueDate = z
   .string()
   .trim()
   .refine((v) => v === "" || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))), {

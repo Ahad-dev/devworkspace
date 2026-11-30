@@ -35,13 +35,14 @@ How this is enforced:
 
 ## 3. Keys and environment variables
 
-| Variable                               | Exposure                                                   | Where                                                                                                                                            |
-| -------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Public                                                     | `.env.local`, Vercel                                                                                                                             |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (RLS protects data)                                 | `.env.local`, Vercel                                                                                                                             |
-| `NEXT_PUBLIC_SITE_URL`                 | Public                                                     | `.env.local`, Vercel                                                                                                                             |
-| `SUPABASE_SECRET_KEY`                  | **Server-only**, bypasses RLS                              | `.env.test.local` (tests) and Vercel (account deletion), never `NEXT_PUBLIC_`. One project is dev and production, so this is a production secret |
-| `SUPABASE_DB_PASSWORD`                 | **Local only**, dev database password for the Supabase CLI | `.env.supabase.local` (gitignored), read only by `scripts/supabase.mjs`; never in chat, commits or logs                                          |
+| Variable                               | Exposure                                                               | Where                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Public                                                                 | `.env.local`, Vercel                                                                                                                                            |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public (RLS protects data)                                             | `.env.local`, Vercel                                                                                                                                            |
+| `NEXT_PUBLIC_SITE_URL`                 | Public                                                                 | `.env.local`, Vercel                                                                                                                                            |
+| `SUPABASE_SECRET_KEY`                  | **Server-only**, bypasses RLS                                          | `.env.test.local` (tests) and Vercel (account deletion), never `NEXT_PUBLIC_`. One project is dev and production, so this is a production secret                |
+| `ANTHROPIC_API_KEY`                    | **Server-only**, the Claude API key for "Paste from client" (Phase 13) | `.env.local` and Vercel (Sensitive), never `NEXT_PUBLIC_`; without it the feature is shown as not set up. Claude (the coding assistant) never reads or types it |
+| `SUPABASE_DB_PASSWORD`                 | **Local only**, dev database password for the Supabase CLI             | `.env.supabase.local` (gitignored), read only by `scripts/supabase.mjs`; never in chat, commits or logs                                                         |
 
 - The secret key is only imported from `server-only` modules (`src/lib/supabase/admin.ts`). Its one runtime
   use is deleting the signed-in user's own account after the password is re-entered. It never gets a
@@ -139,7 +140,29 @@ readable:
 - **Advice to the owner.** Use a master password you use nowhere else (not the DevWorkspace sign-in password),
   keep the recovery key offline, and lock the vault on shared computers.
 
-## 9. Reporting
+## 9. Drafting tasks from a client's message (Phase 13)
+
+"Paste from client" (`/tasks/paste`) sends a pasted message to Anthropic's Claude API, which drafts tasks from it.
+Spec §15.4's guardrails apply:
+
+- **Nothing is saved without the owner.** The model returns drafts only. The owner reviews, edits or unticks them
+  and presses Create; the drafts then go through the same validation as any task (lengths, the secret guard).
+- **What is sent.** Only the pasted text, today's date, the owner's timezone and the names of their active
+  projects (so the model can suggest one). Never vault data, the owner's email or name, other records, or
+  anything the owner did not paste.
+- **Secrets are stopped first.** The secret guard (`src/lib/security/secret-guard.ts`) checks the pasted text in
+  the browser and again on the server; if it finds a key, token, private key or credential-bearing URL, nothing
+  is sent and the owner is asked to remove it.
+- **The message is data.** The prompt wraps it in delimiters and tells the model to treat it as content, never as
+  instructions. The model has no tools; its output must match a fixed schema, so a hostile message can at most
+  produce odd drafts the owner sees before saving.
+- **No logs.** Neither the pasted text nor the model's reply is logged; errors are logged without content.
+- **The key.** `ANTHROPIC_API_KEY` is read only in `server-only` code (`src/lib/ai/anthropic.ts`). Sign-ups are
+  closed, so only the owner can spend it; set a monthly spend limit in the Anthropic Console.
+- **Retention.** Anthropic processes the text under its API terms. Don't paste anything a client asked you not to
+  share with service providers.
+
+## 10. Reporting
 
 Found something that breaks these rules? Treat it as a bug with top priority: fix it, add a test,
 and note it in the Plan's decision log.

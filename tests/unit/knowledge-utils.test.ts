@@ -54,6 +54,13 @@ describe("Markdown rendering", () => {
     expect(html).toContain("<pre")
     expect(html).toContain("pnpm install")
   })
+
+  it("names task-list checkboxes by their state", () => {
+    const html = md("- [x] shipped\n- [ ] not yet")
+    expect(html).toContain('aria-label="Done"')
+    expect(html).toContain('aria-label="Not done"')
+    expect(html.match(/disabled=""/g)).toHaveLength(2)
+  })
 })
 
 describe("attachments", () => {
