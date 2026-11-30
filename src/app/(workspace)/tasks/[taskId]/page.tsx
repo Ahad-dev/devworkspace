@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { Archive, ChevronLeft, CircleSlash, FileText } from "lucide-react"
+import { Archive, ChevronLeft, CircleSlash, FileText, Merge } from "lucide-react"
 
 import { Markdown } from "@/components/shared/markdown"
 import { PageContainer } from "@/components/shared/page-header"
@@ -21,6 +21,7 @@ import {
 import { LabelsEditor, LinksPanel } from "@/features/tasks/components/task-side-panels"
 import { TaskPriorityMenu, TaskStatusMenu } from "@/features/tasks/components/task-status-menu"
 import {
+  getMergedInto,
   getTask,
   getTaskRelations,
   listLabels,
@@ -78,17 +79,27 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 
 async function TaskDetail({ taskId }: { taskId: string }) {
   const task = await getTask(taskId)
-  const [rel, allLabels, options, profile, continuity, active, repositories, documents] =
-    await Promise.all([
-      getTaskRelations(task),
-      listLabels(),
-      listTaskOptions(task.project_id, task.id),
-      getMyProfile(),
-      getTaskContinuity(task.id),
-      getActiveSession(),
-      listRepositoryOptions(task.project_id),
-      listTaskDocuments(task.id),
-    ])
+  const [
+    rel,
+    allLabels,
+    options,
+    profile,
+    continuity,
+    active,
+    repositories,
+    documents,
+    mergedInto,
+  ] = await Promise.all([
+    getTaskRelations(task),
+    listLabels(),
+    listTaskOptions(task.project_id, task.id),
+    getMyProfile(),
+    getTaskContinuity(task.id),
+    getActiveSession(),
+    listRepositoryOptions(task.project_id),
+    listTaskDocuments(task.id),
+    getMergedInto(task.merged_into_task_id),
+  ])
   // Timers render from this instant on the server and during hydration, then tick live.
   const renderedAt = await requestTime()
   const tz = profile.timezone
@@ -141,7 +152,20 @@ async function TaskDetail({ taskId }: { taskId: string }) {
         />
       </header>
 
-      {archived ? (
+      {archived && mergedInto ? (
+        // Plan P14.3: where this task's work went.
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          <Merge className="size-4" aria-hidden />
+          Merged into{" "}
+          <Link
+            href={`/tasks/${mergedInto.id}`}
+            className="font-medium text-foreground underline underline-offset-4"
+          >
+            {mergedInto.title}
+          </Link>{" "}
+          on {formatDateTime(task.archived_at, tz)}. Its comments, links and subtasks are there now.
+        </p>
+      ) : archived ? (
         <p className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           <Archive className="size-4" aria-hidden />
           Archived {formatDateTime(task.archived_at, tz)}. Restore it to edit or work on it.

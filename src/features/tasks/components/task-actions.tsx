@@ -2,7 +2,15 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { Archive, ArchiveRestore, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react"
+import {
+  Archive,
+  ArchiveRestore,
+  Loader2,
+  Merge,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -78,6 +86,15 @@ export function TaskActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
+          {!archived ? (
+            // Plan P14.3: merge this task with others from its project.
+            <DropdownMenuItem asChild>
+              <Link href={`/tasks/merge?ids=${taskId}`}>
+                <Merge />
+                Merge with…
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
           {!archived ? (
             <DropdownMenuItem disabled={pending} onSelect={() => archive(true)}>
               <Archive />

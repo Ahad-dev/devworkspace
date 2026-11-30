@@ -30,6 +30,7 @@ import {
   type LabelColor,
 } from "@/lib/constants/domain"
 import { cn } from "@/lib/utils"
+import { SelectToggle } from "./task-selection"
 import {
   DEFAULT_TASK_VIEW,
   LIST_ONLY_VIEWS,
@@ -119,33 +120,37 @@ export function TaskFilters({
             />
           ))}
         </nav>
-        {/* Completed and Archived are always lists (Plan P10.1), so they have no switch. */}
-        <div
-          className={cn(
-            "flex items-center gap-1 self-start rounded-lg border p-0.5",
-            LIST_ONLY_VIEWS.includes(filters.view) && "hidden",
-          )}
-          role="group"
-          aria-label="Layout"
-        >
-          <Button
-            variant={filters.layout === "list" ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={filters.layout === "list"}
-            onClick={() => update({ layout: defaults.layout === "list" ? null : "list" })}
+        <div className="flex items-center gap-2 self-start">
+          {/* Plan P14.3: tick tasks to merge them. Archived tasks can't be merged. */}
+          {filters.view !== "archived" ? <SelectToggle /> : null}
+          {/* Completed and Archived are always lists (Plan P10.1), so they have no switch. */}
+          <div
+            className={cn(
+              "flex items-center gap-1 rounded-lg border p-0.5",
+              LIST_ONLY_VIEWS.includes(filters.view) && "hidden",
+            )}
+            role="group"
+            aria-label="Layout"
           >
-            <List />
-            List
-          </Button>
-          <Button
-            variant={filters.layout === "board" ? "secondary" : "ghost"}
-            size="sm"
-            aria-pressed={filters.layout === "board"}
-            onClick={() => update({ layout: defaults.layout === "board" ? null : "board" })}
-          >
-            <Columns3 />
-            Board
-          </Button>
+            <Button
+              variant={filters.layout === "list" ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={filters.layout === "list"}
+              onClick={() => update({ layout: defaults.layout === "list" ? null : "list" })}
+            >
+              <List />
+              List
+            </Button>
+            <Button
+              variant={filters.layout === "board" ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={filters.layout === "board"}
+              onClick={() => update({ layout: defaults.layout === "board" ? null : "board" })}
+            >
+              <Columns3 />
+              Board
+            </Button>
+          </div>
         </div>
       </div>
 

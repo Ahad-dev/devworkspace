@@ -687,6 +687,7 @@ export type Database = {
           external_reference_url: string | null
           id: string
           next_action: string | null
+          merged_into_task_id: string | null
           owner_id: string
           parent_task_id: string | null
           priority: Database["public"]["Enums"]["priority_level"]
@@ -708,6 +709,7 @@ export type Database = {
           external_reference_url?: string | null
           id?: string
           next_action?: string | null
+          merged_into_task_id?: string | null
           owner_id?: string
           parent_task_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"]
@@ -729,6 +731,7 @@ export type Database = {
           external_reference_url?: string | null
           id?: string
           next_action?: string | null
+          merged_into_task_id?: string | null
           owner_id?: string
           parent_task_id?: string | null
           priority?: Database["public"]["Enums"]["priority_level"]
@@ -741,6 +744,13 @@ export type Database = {
           search_vector?: never
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_merged_into_project_fkey"
+            columns: ["merged_into_task_id", "project_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
           {
             foreignKeyName: "tasks_parent_project_fkey"
             columns: ["parent_task_id", "project_id"]
@@ -1592,6 +1602,18 @@ export type Database = {
           title: string
         }[]
       }
+      merge_tasks: {
+        Args: {
+          p_description: string | null
+          p_due_at: string | null
+          p_main: string
+          p_next_action: string | null
+          p_others: string[]
+          p_priority: Database["public"]["Enums"]["priority_level"]
+          p_title: string
+        }
+        Returns: string
+      }
       pause_work_session: {
         Args: {
           p_ended_at?: string
@@ -1646,6 +1668,7 @@ export type Database = {
         | "task.reopened"
         | "task.archived"
         | "task.restored"
+        | "task.merged"
         | "task.deleted"
         | "task.comment_added"
         | "task.dependency_added"
@@ -1900,6 +1923,7 @@ export const Constants = {
         "task.reopened",
         "task.archived",
         "task.restored",
+        "task.merged",
         "task.deleted",
         "task.comment_added",
         "task.dependency_added",

@@ -1,12 +1,12 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
-import Anthropic from "@anthropic-ai/sdk"
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod"
 
 import { getMyProfile } from "@/features/profile/queries"
 import { listProjectOptions } from "@/features/tasks/queries"
 import { getAnthropic } from "@/lib/ai/anthropic"
+import { claudeFailure } from "@/lib/ai/errors"
 import { requireUser } from "@/lib/auth/session"
 import { createClient } from "@/lib/supabase/server"
 import { endOfDayInZone } from "@/lib/timezones"
@@ -34,41 +34,6 @@ export type CreateResult =
   { ok: true; count: number; projectId: string } | { ok: false; error: string }
 
 const FROM_CLIENT_LABEL = { name: "From client", color: "blue" } as const
-
-/** Friendly text for an API failure; only the status and request id are logged, never content. */
-function apiFailure(error: unknown): string {
-  if (error instanceof Anthropic.APIError) {
-    console.error("[paste] Claude request failed", {
-      status: error.status ?? null,
-      type: error.constructor.name,
-      requestId: error.requestID ?? null,
-    })
-  } else {
-    console.error("[paste] Claude request failed", { type: (error as Error)?.name ?? "unknown" })
-  }
-  if (
-    error instanceof Anthropic.AuthenticationError ||
-    error instanceof Anthropic.PermissionDeniedError
-  ) {
-    return "The Claude API key was refused. Check ANTHROPIC_API_KEY on Vercel."
-  }
-  if (error instanceof Anthropic.RateLimitError) {
-    return "Claude is busy, or the monthly spend limit was reached. Try again in a minute."
-  }
-  if (error instanceof Anthropic.APIConnectionTimeoutError) {
-    return "Claude took too long to answer. Try again, or paste a shorter message."
-  }
-  if (error instanceof Anthropic.APIConnectionError) {
-    return "Couldn't reach Claude. Check your connection and try again."
-  }
-  if (error instanceof Anthropic.InternalServerError) {
-    return "Claude is overloaded right now. Try again shortly."
-  }
-  if (error instanceof Anthropic.BadRequestError) {
-    return "Claude couldn't process this message. Try a shorter or simpler one."
-  }
-  return "Couldn't read the message. Try again."
-}
 
 export async function readClientMessage(input: { text: string }): Promise<ReadResult> {
   const parsed = pasteInputSchema.safeParse(input)
@@ -129,7 +94,7 @@ export async function readClientMessage(input: { text: string }): Promise<ReadRe
     if (!drafts.length) return { ok: false, error: "No tasks were found in this message." }
     return { ok: true, drafts, projectId: matchProject(response.parsed_output.project, projects) }
   } catch (error) {
-    return { ok: false, error: apiFailure(error) }
+    return { ok: false, error: claudeFailure(error, "paste") }
   }
 }
 

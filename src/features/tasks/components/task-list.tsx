@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import type { TaskListRow } from "../queries"
 import { DueDate, LabelChips, NextActionIndicator } from "./task-chips"
 import { TaskStatusMenu } from "./task-status-menu"
+import { SelectCell, SelectHead } from "./task-selection"
 
 /** Task table (Spec §6.5): title, project, status, priority, due, repository, next action, updated. */
 export function TaskList({
@@ -31,6 +32,7 @@ export function TaskList({
       <Table>
         <TableHeader>
           <TableRow>
+            <SelectHead />
             <TableHead className="min-w-64">Task</TableHead>
             {showProject ? <TableHead className="hidden md:table-cell">Project</TableHead> : null}
             <TableHead>Status</TableHead>
@@ -43,7 +45,15 @@ export function TaskList({
         </TableHeader>
         <TableBody>
           {tasks.map((t) => (
-            <TableRow key={t.id} className={cn(t.archived_at && "opacity-70")}>
+            <TableRow
+              key={t.id}
+              className={cn(
+                t.archived_at && "opacity-70",
+                // A ticked row (select mode, Plan P14.3) is highlighted like a selected row.
+                "has-[[data-selected=true]]:bg-muted",
+              )}
+            >
+              <SelectCell id={t.id} projectId={t.project_id} title={t.title} />
               <TableCell>
                 <div className="flex min-w-0 flex-col gap-1">
                   <Link

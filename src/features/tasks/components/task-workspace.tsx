@@ -31,6 +31,7 @@ import { QuickTaskDialog } from "./quick-task-dialog"
 import { TaskBoard } from "./task-board"
 import { TaskFilters } from "./task-filters"
 import { TaskList, TaskPagination } from "./task-list"
+import { TaskSelectionProvider } from "./task-selection"
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
@@ -51,19 +52,22 @@ export function TaskWorkspace({
   canCreate?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <Suspense fallback={<Skeleton className="h-20 w-full" />}>
-        <Toolbar projectId={project?.id} />
-      </Suspense>
-      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-        <Results
-          searchParams={searchParams}
-          basePath={basePath}
-          project={project}
-          canCreate={canCreate}
-        />
-      </Suspense>
-    </div>
+    // Select mode (Plan P14.3) spans the toolbar and the results, which load separately.
+    <TaskSelectionProvider>
+      <div className="flex flex-col gap-4">
+        <Suspense fallback={<Skeleton className="h-20 w-full" />}>
+          <Toolbar projectId={project?.id} />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+          <Results
+            searchParams={searchParams}
+            basePath={basePath}
+            project={project}
+            canCreate={canCreate}
+          />
+        </Suspense>
+      </div>
+    </TaskSelectionProvider>
   )
 }
 

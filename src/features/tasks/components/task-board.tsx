@@ -30,6 +30,7 @@ import { QuickTaskDialog } from "./quick-task-dialog"
 import { DueDate, LabelChips } from "./task-chips"
 import { TaskStatusMenu } from "./task-status-menu"
 import { offlineResult, whenOnline } from "@/lib/offline/guard"
+import { SelectCheckbox, useTaskSelection } from "./task-selection"
 
 type Move = { id: string; status: TaskStatus; blockerDetails?: string }
 type Option = { id: string; name: string }
@@ -85,6 +86,7 @@ export function TaskBoard({
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [blockTarget, setBlockTarget] = React.useState<{ id: string; title: string } | null>(null)
   const [addOpen, setAddOpen] = React.useState(false)
+  const selection = useTaskSelection()
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -203,7 +205,7 @@ export function TaskBoard({
                 status={col.status}
                 count={col.tasks.length}
                 action={
-                  col.status === "inbox" && quickAdd ? (
+                  col.status === "inbox" && quickAdd && !selection?.selecting ? (
                     <Button
                       type="button"
                       variant="ghost"
@@ -330,23 +332,42 @@ function DraggableCard({
   timeZone: string
   onStatusChange: (status: TaskStatus, blockerDetails?: string) => void
 }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: task.id })
+  // Select mode (Plan P14.3): the handle becomes a checkbox and dragging is off.
+  const selection = useTaskSelection()
+  const selecting = Boolean(selection?.selecting)
+  const picked = Boolean(selection?.selected.has(task.id))
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: task.id,
+    disabled: selecting,
+  })
   return (
     <div ref={setNodeRef} className={cn(isDragging && "opacity-40")}>
       <CardBody
         task={task}
         showProject={showProject}
         timeZone={timeZone}
+        className={cn(picked && "ring-2 ring-primary")}
         handle={
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={`Drag ${task.title}`}
-            className="-ml-1 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
-          >
-            <GripVertical className="size-4" aria-hidden />
-          </button>
+          selecting ? (
+            <span className="-ml-1 flex size-6 shrink-0 items-center justify-center">
+              <SelectCheckbox
+                id={task.id}
+                projectId={task.project_id}
+                title={task.title}
+                className="mt-0"
+              />
+            </span>
+          ) : (
+            <button
+              type="button"
+              {...attributes}
+              {...listeners}
+              aria-label={`Drag ${task.title}`}
+              className="-ml-1 flex size-6 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing"
+            >
+              <GripVertical className="size-4" aria-hidden />
+            </button>
+          )
         }
         statusControl={
           <TaskStatusMenu

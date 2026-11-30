@@ -1,7 +1,8 @@
 // A local stand-in for the Claude Messages API (Plan P13.4): e2e never calls the real API, needs no
 // key and costs nothing. Playwright starts it as a second webServer and points the dev server's
 // ANTHROPIC_BASE_URL here. It answers every message with the same two drafts, suggests the first
-// project listed in the request, and counts requests so a test can prove nothing was sent.
+// project listed in the request, and counts requests so a test can prove nothing was sent. For
+// "Merge tasks" (recognised by its system prompt) it combines the headings it was given.
 import http from "node:http"
 
 const port = Number(process.env.FAKE_ANTHROPIC_PORT ?? 3999)
@@ -9,9 +10,24 @@ let count = 0
 
 const isoDay = (d) => d.toISOString().slice(0, 10)
 
+/** "Merge tasks" (Plan P14.4): one combined task from the headings it was given. */
+function mergeReply(text) {
+  const headings = [...text.matchAll(/^Heading: (.+)$/gm)].map((m) => m[1])
+  return {
+    title: "Ship the sign-in work",
+    summary: `Everything needed to finish sign-in, combined from ${headings.length} tasks.`,
+    checklist: headings.map((h, i) => ({ text: h, done: i === headings.length - 1 })),
+    next_action: "Start with the Google button",
+  }
+}
+
 function reply(body) {
   const first = body?.messages?.[0]?.content ?? ""
   const text = typeof first === "string" ? first : first.map((b) => b.text ?? "").join("\n")
+  const system = typeof body?.system === "string" ? body.system : JSON.stringify(body?.system ?? "")
+  if (system.includes("combine several tasks")) {
+    return message(body, mergeReply(text))
+  }
   const project = /Active projects:\n- (.+)/.exec(text)?.[1] ?? null
   const output = {
     project,
@@ -34,6 +50,11 @@ function reply(body) {
       },
     ],
   }
+  return message(body, output)
+}
+
+/** A Messages API reply whose text is the structured output. */
+function message(body, output) {
   return {
     id: `msg_fake_${count}`,
     type: "message",

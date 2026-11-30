@@ -206,6 +206,25 @@ export async function listTaskOptions(projectId: string, excludeId?: string) {
   return data ?? []
 }
 
+/** The tasks chosen for a merge (Plan P14.2), with what the draft needs. RLS keeps it to the owner. */
+export async function listTasksForMerge(ids: string[]) {
+  await requireUser()
+  const valid = ids.filter(isUuid).slice(0, 10)
+  if (!valid.length) return []
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(
+      "id, title, status, priority, due_at, next_action, description, created_at, archived_at, project_id, project:projects!tasks_project_owner_fkey(id, name)",
+    )
+    .in("id", valid)
+  if (error) throw new Error("Couldn't load the tasks")
+  // Keep the order they were chosen in.
+  return (data ?? []).sort((a, b) => valid.indexOf(a.id) - valid.indexOf(b.id))
+}
+
+export type MergeTaskRow = Awaited<ReturnType<typeof listTasksForMerge>>[number]
+
 /* One task ------------------------------------------------------------------- */
 
 export const getTask = cache(async (taskId: string) => {
@@ -223,6 +242,18 @@ export const getTask = cache(async (taskId: string) => {
 })
 
 export type TaskDetail = Awaited<ReturnType<typeof getTask>>
+
+/**
+ * The task a merged task went into (Plan P14.3), for its banner. PostgREST can't embed tasks → tasks
+ * through the composite self-FKs, so this is a second small read.
+ */
+export async function getMergedInto(taskId: string | null) {
+  if (!taskId || !isUuid(taskId)) return null
+  await requireUser()
+  const supabase = await createClient()
+  const { data } = await supabase.from("tasks").select("id, title").eq("id", taskId).maybeSingle()
+  return data
+}
 
 export async function getTaskRelations(task: { id: string; parent_task_id: string | null }) {
   await requireUser()

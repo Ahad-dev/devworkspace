@@ -380,5 +380,17 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
     expect(handoff.error).not.toBeNull()
     const anon = await anonClient().rpc("start_work_session", { p_task_id: id.task! })
     expect(anon.error).not.toBeNull()
+    // Plan P14.1: merging is just as private.
+    const mergeArgs = {
+      p_main: id.task!,
+      p_others: [id.task2!],
+      p_title: "Forged merge",
+      p_description: null,
+      p_priority: "low" as const,
+      p_due_at: null,
+      p_next_action: null,
+    }
+    expect((await b.client.rpc("merge_tasks", mergeArgs)).error?.hint).toBe("task_not_found")
+    expect((await anonClient().rpc("merge_tasks", mergeArgs)).error).not.toBeNull()
   })
 })

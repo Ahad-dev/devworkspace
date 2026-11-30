@@ -159,6 +159,10 @@ Spec §15.4's guardrails apply:
 - **No logs.** Neither the pasted text nor the model's reply is logged; errors are logged without content.
 - **The key.** `ANTHROPIC_API_KEY` is read only in `server-only` code (`src/lib/ai/anthropic.ts`). Sign-ups are
   closed, so only the owner can spend it; set a monthly spend limit in the Anthropic Console.
+- **Merging tasks (Phase 14).** "Merge" sends the chosen tasks' headings, statuses, next actions and descriptions
+  (at most ten tasks, 60,000 characters) to draft one combined task, after the secret guard checks every text.
+  Comments, links, sessions and other records are not sent. The merge itself runs in the database
+  (`public.merge_tasks`, SECURITY DEFINER with explicit `auth.uid()` checks) only when the owner confirms.
 - **Retention.** Anthropic processes the text under its API terms. Don't paste anything a client asked you not to
   share with service providers.
 
