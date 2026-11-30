@@ -138,3 +138,21 @@ the private `attachments` bucket and its policies, Vercel's three public env var
 - [ ] Optional: a custom domain on Vercel; then update `NEXT_PUBLIC_SITE_URL` and the Auth URLs above.
 - [ ] First backup taken (§3) and one restore drill done (§4).
 - [ ] Production smoke test (Plan P8.7), then the Spec §18 release checklist.
+
+## 7. Claude Code tracking (Phase 15)
+
+Shows which projects Claude Code sessions are working in (Overview → Working on now, and `/time`).
+
+1. **Settings → Claude Code tracking → Create token** on the live site. The token is shown once.
+2. On each computer, in Git Bash or a terminal:
+   - save the script with the install command shown there (`~/.claude/hooks/devworkspace-hook.mjs`);
+   - save `~/.claude/devworkspace.json` with the block shown (the URL and the token). Keep it private;
+   - add the hooks block to `~/.claude/settings.json` (merge with any existing `hooks`).
+3. Start Claude Code in a project folder; it appears under Working on now within a second.
+
+- **Matching.** A folder is matched to a project by the repository's git remote (https and ssh forms match), then by
+  the repository's local path. Anything else shows as an unlinked folder; choosing a project remembers it.
+- **Troubleshooting.** Run `claude --debug` and look for the hook lines; the script itself prints nothing and always
+  exits 0. Without `devworkspace.json` it does nothing. A revoked token gets 401 (create a new one).
+- **Requirements.** Node 18 or later on the computer (for `fetch`), and `git` for the remote and branch.
+- **Turning it off.** Revoke the token in Settings, or remove the hooks block.

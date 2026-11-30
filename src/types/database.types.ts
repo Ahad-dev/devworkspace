@@ -128,6 +128,159 @@ export type Database = {
           },
         ]
       }
+      api_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          last_used_at: string | null
+          name: string
+          owner_id: string
+          revoked_at: string | null
+          token_hash: string
+          token_prefix: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          name: string
+          owner_id?: string
+          revoked_at?: string | null
+          token_hash: string
+          token_prefix: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_used_at?: string | null
+          name?: string
+          owner_id?: string
+          revoked_at?: string | null
+          token_hash?: string
+          token_prefix?: string
+        }
+        Relationships: []
+      }
+      claude_events: {
+        Row: {
+          at: string
+          id: number
+          kind: Database["public"]["Enums"]["claude_event_kind"]
+          owner_id: string
+          session_id: string
+        }
+        Insert: {
+          at?: string
+          id?: never
+          kind: Database["public"]["Enums"]["claude_event_kind"]
+          owner_id: string
+          session_id: string
+        }
+        Update: {
+          at?: string
+          id?: never
+          kind?: Database["public"]["Enums"]["claude_event_kind"]
+          owner_id?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_events_session_owner_fkey"
+            columns: ["session_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "claude_sessions"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      claude_folders: {
+        Row: {
+          created_at: string
+          folder_key: string
+          id: string
+          owner_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          folder_key: string
+          id?: string
+          owner_id?: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          folder_key?: string
+          id?: string
+          owner_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_folders_project_owner_fkey"
+            columns: ["project_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
+      claude_sessions: {
+        Row: {
+          branch: string | null
+          busy: boolean
+          ended_at: string | null
+          external_id: string
+          folder: string
+          folder_name: string
+          git_remote: string | null
+          id: string
+          last_event_at: string
+          owner_id: string
+          project_id: string | null
+          prompt_count: number
+          started_at: string
+        }
+        Insert: {
+          branch?: string | null
+          busy?: boolean
+          ended_at?: string | null
+          external_id: string
+          folder: string
+          folder_name: string
+          git_remote?: string | null
+          id?: string
+          last_event_at?: string
+          owner_id: string
+          project_id?: string | null
+          prompt_count?: number
+          started_at?: string
+        }
+        Update: {
+          branch?: string | null
+          busy?: boolean
+          ended_at?: string | null
+          external_id?: string
+          folder?: string
+          folder_name?: string
+          git_remote?: string | null
+          id?: string
+          last_event_at?: string
+          owner_id?: string
+          project_id?: string | null
+          prompt_count?: number
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_sessions_project_owner_fkey"
+            columns: ["project_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       vault_keys: {
         Row: {
           id: string
@@ -1565,6 +1718,14 @@ export type Database = {
         }
         Returns: string
       }
+      claude_time: {
+        Args: { p_from: string; p_to: string; p_tz: string }
+        Returns: {
+          day: string
+          project_id: string | null
+          seconds: number
+        }[]
+      }
       complete_work_session: {
         Args: {
           p_ended_at?: string
@@ -1614,6 +1775,14 @@ export type Database = {
         }
         Returns: string
       }
+      normalize_folder: {
+        Args: { p_folder: string }
+        Returns: string
+      }
+      normalize_git_remote: {
+        Args: { p_remote: string }
+        Returns: string
+      }
       pause_work_session: {
         Args: {
           p_ended_at?: string
@@ -1622,6 +1791,17 @@ export type Database = {
           p_update_task_next_action?: boolean
         }
         Returns: string
+      }
+      record_claude_event: {
+        Args: {
+          p_branch: string | null
+          p_cwd: string
+          p_kind: Database["public"]["Enums"]["claude_event_kind"]
+          p_remote: string | null
+          p_session: string
+          p_token_hash: string
+        }
+        Returns: undefined
       }
       resume_work_session: {
         Args: { p_session_id: string }
@@ -1715,6 +1895,7 @@ export type Database = {
         | "vault.password_changed"
         | "vault.recovery_key_changed"
         | "vault.reset"
+      claude_event_kind: "start" | "prompt" | "stop" | "end"
       priority_level:
         | "urgent"
         | "high"
@@ -1971,6 +2152,7 @@ export const Constants = {
         "vault.recovery_key_changed",
         "vault.reset",
       ],
+      claude_event_kind: ["start", "prompt", "stop", "end"],
       priority_level: [
         "urgent",
         "high",

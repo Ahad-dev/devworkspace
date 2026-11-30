@@ -21,6 +21,9 @@ import {
 } from "@/features/projects/queries"
 import { REPOSITORY_PURPOSE_LABELS } from "@/lib/constants/domain"
 import { formatDate, taskProgress } from "@/lib/format"
+import { getProjectWeekSeconds } from "@/features/claude/queries"
+import { formatDuration } from "@/features/sessions/utils"
+import { requestTime } from "@/lib/request-time"
 
 export const metadata: Metadata = { title: "Project" }
 
@@ -88,6 +91,8 @@ async function Overview({ projectId }: { projectId: string }) {
     ])
   const tz = profile.timezone
   const progress = taskProgress(counts.doneTasks, counts.tasks)
+  // Plan P15.3: Claude Code time this week, from the tracking hook.
+  const weekSeconds = await getProjectWeekSeconds(project.id, await requestTime(), tz)
 
   const details = [
     [
@@ -103,6 +108,16 @@ async function Overview({ projectId }: { projectId: string }) {
       </Link>,
     ],
     ["Priority", project.priority ? <PriorityBadge key="p" priority={project.priority} /> : "-"],
+    [
+      "This week",
+      weekSeconds ? (
+        <Link key="w" href="/time" className="underline-offset-4 hover:underline">
+          {formatDuration(weekSeconds)} in Claude Code
+        </Link>
+      ) : (
+        "-"
+      ),
+    ],
     ["Start date", formatDate(project.start_date, tz) ?? "-"],
     ["Target date", formatDate(project.target_date, tz) ?? "-"],
     ["Last updated", formatDate(project.updated_at, tz)],

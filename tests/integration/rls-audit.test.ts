@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomBytes, randomUUID } from "node:crypto"
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
@@ -31,6 +31,8 @@ type Entry = {
   patch: Record<string, unknown>
   /** A row B tries to insert that points at A's data (or claims A as owner). */
   intrude: () => Record<string, unknown>
+  /** Columns A may read, when not all of them (api_tokens hides its hash). */
+  select?: string
 }
 
 /** A vault_keys row with the right shapes: 16-byte salts, 48-byte wrapped keys, 12-byte IVs. */
@@ -152,6 +154,32 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
     })
     const ev = await db(a).from("activity_events").select("id").limit(1).single()
     id.event = ev.data.id
+
+    // Plan P15.1: a token, a tracked Claude session with one event, and a linked folder.
+    const token = `dwt_${randomBytes(32).toString("base64url")}`
+    const hash = createHash("sha256").update(token).digest("hex")
+    id.token = await ins("api_tokens", {
+      name: "Audit",
+      token_hash: hash,
+      token_prefix: token.slice(0, 8),
+    })
+    const rec = await anonClient().rpc("record_claude_event", {
+      p_token_hash: hash,
+      p_session: "audit-session",
+      p_kind: "start",
+      p_cwd: "C:\\audit\\web",
+      p_remote: null,
+      p_branch: "main",
+    })
+    expect(rec.error).toBeNull()
+    const cs = await db(a).from("claude_sessions").select("id").single()
+    id.claudeSession = cs.data.id
+    const ce = await db(a).from("claude_events").select("id").limit(1).single()
+    id.claudeEvent = String(ce.data.id)
+    id.claudeFolder = await ins("claude_folders", {
+      folder_key: "c:/audit/web",
+      project_id: id.project,
+    })
   })
 
   afterAll(async () => {
@@ -249,6 +277,32 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
         environment_id: id.env,
       }),
     },
+    api_tokens: {
+      key: byId("token"),
+      select: "id, owner_id, name, token_prefix, created_at, last_used_at, revoked_at",
+      patch: { revoked_at: new Date().toISOString() },
+      intrude: () => ({
+        name: "Intruder",
+        token_hash: "f".repeat(64),
+        token_prefix: "dwt_abcd",
+        owner_id: a.id,
+      }),
+    },
+    claude_sessions: {
+      key: byId("claudeSession"),
+      patch: { project_id: null },
+      intrude: () => ({ owner_id: a.id, external_id: "forged", folder: "x", folder_name: "x" }),
+    },
+    claude_events: {
+      key: byId("claudeEvent"),
+      patch: { kind: "end" },
+      intrude: () => ({ owner_id: a.id, session_id: id.claudeSession, kind: "start" }),
+    },
+    claude_folders: {
+      key: byId("claudeFolder"),
+      patch: { folder_key: "taken" },
+      intrude: () => ({ folder_key: "c:/intruder", project_id: id.project }),
+    },
     vault_keys: {
       key: byId("vault"),
       patch: { kdf_iterations: 700_000 },
@@ -333,7 +387,8 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
   it.each(Object.keys(AUDIT))("%s: others can't read, change, delete or attach", async (table) => {
     const entry = AUDIT[table]!
     const key = entry.key()
-    const before = await db(a).from(table).select("*").match(key)
+    const columns = entry.select ?? "*"
+    const before = await db(a).from(table).select(columns).match(key)
     expect(before.error).toBeNull()
     expect(before.data, `${table}: A sees own row`).toHaveLength(1)
 
@@ -341,7 +396,7 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
       ["B", db(b)],
       ["anon", db(anonClient())],
     ] as const) {
-      const read = await client.from(table).select("*").match(key)
+      const read = await client.from(table).select(columns).match(key)
       expect(read.data ?? [], `${who} reads ${table}`).toEqual([])
 
       const upd = await client.from(table).update(entry.patch).match(key).select()
@@ -354,7 +409,7 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
       expect(ins.error, `${who} inserts into ${table}`).not.toBeNull()
     }
 
-    const after = await db(a).from(table).select("*").match(key)
+    const after = await db(a).from(table).select(columns).match(key)
     expect(after.data, `${table}: A's row unchanged`).toEqual(before.data)
   })
 

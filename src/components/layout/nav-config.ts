@@ -2,6 +2,7 @@ import {
   BookOpen,
   Boxes,
   ClipboardPaste,
+  Clock,
   FolderKanban,
   GitCompareArrows,
   KeyRound,
@@ -35,7 +36,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: "Overview", href: "/dashboard", icon: LayoutDashboard },
       { title: "My Work", href: "/my-work", icon: ListTodo },
-      { title: "Work Sessions", href: "/sessions", icon: Timer },
+      // Plan P15.3: Claude Code tracking replaces Work Sessions here (sessions stay in the palette).
+      { title: "Time", href: "/time", icon: Clock },
     ],
   },
   {
@@ -63,6 +65,7 @@ export const PALETTE_EXTRAS: NavGroup = {
   label: "More pages",
   items: [
     { title: "Paste from client", href: "/tasks/paste", icon: ClipboardPaste },
+    { title: "Work Sessions", href: "/sessions", icon: Timer },
     { title: "All services", href: "/services", icon: Boxes },
     { title: "All environments", href: "/environments", icon: Server },
     { title: "Compare environments", href: "/environments/compare", icon: GitCompareArrows },

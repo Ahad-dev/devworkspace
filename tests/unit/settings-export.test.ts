@@ -24,6 +24,9 @@ describe("data export", () => {
       "account_secrets",
       "accounts",
       "activity_events",
+      "claude_events",
+      "claude_folders",
+      "claude_sessions",
       "command_snippets",
       "document_attachments",
       "documents",
@@ -49,6 +52,8 @@ describe("data export", () => {
       "work_sessions",
     ]
     expect(EXPORT_TABLES.map((t) => t.table).sort()).toEqual([...tables].sort())
+    // Personal tokens are credentials: never exported, not even as hashes (Plan P15.1).
+    expect(EXPORT_TABLES.map((t) => t.table)).not.toContain("api_tokens")
     // Parents come before the rows that point at them.
     const order = EXPORT_TABLES.map((t) => t.table)
     expect(order.indexOf("projects")).toBeLessThan(order.indexOf("tasks"))

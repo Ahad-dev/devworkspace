@@ -166,7 +166,27 @@ Spec §15.4's guardrails apply:
 - **Retention.** Anthropic processes the text under its API terms. Don't paste anything a client asked you not to
   share with service providers.
 
-## 10. Reporting
+## 10. Claude Code tracking (Phase 15)
+
+A Claude Code hook on the owner's computer reports when each Claude session starts, is busy and ends, and in which
+folder, so DevWorkspace can show "Working on now" and time per project.
+
+- **What is sent.** Only time and place: the event kind (start, prompt, stop, end), Claude's session id, the
+  working folder, the git remote (credentials removed) and the current branch. The hook script
+  (`public/claude/devworkspace-hook.mjs`) builds that payload itself and never reads the prompt, Claude's
+  replies, transcripts or task lists, so nothing typed to Claude leaves the machine.
+- **Tokens.** Personal tokens (`dwt_` + 256 random bits) are shown once and stored only as a SHA-256 hash
+  (`api_tokens.token_hash`, which users can't even select). They can be revoked; the secret guard refuses them in
+  any text field. The owner keeps the token in `~/.claude/devworkspace.json`.
+- **The endpoint.** `POST /api/claude/events` accepts a small strict JSON body (8 KB at most), hashes the bearer
+  token and calls `public.record_claude_event` with the publishable key. That SECURITY DEFINER function finds the
+  owner by the hash; an unknown or revoked token gets 401. At most 300 events a minute per owner (429). It answers
+  204 with no body and logs neither the token nor the payload. No cookies are involved, so there is no CSRF
+  surface.
+- **The script is public** (`/claude/devworkspace-hook.mjs`): it holds no secrets and prints nothing; it always
+  exits 0 so it can never block Claude.
+
+## 11. Reporting
 
 Found something that breaks these rules? Treat it as a bug with top priority: fix it, add a test,
 and note it in the Plan's decision log.

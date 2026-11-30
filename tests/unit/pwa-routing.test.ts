@@ -20,16 +20,25 @@ describe("auth proxy matcher", () => {
     "/offline",
     "/icons/icon-192.png",
     "/apple-icon.png",
+    // Plan P15.2: the Claude Code tracking endpoint (its own bearer token) and the public hook script.
+    "/api/claude/events",
+    "/claude/devworkspace-hook.mjs",
   ])("skips %s", (url) => {
     expect(matches(url)).toBe(false)
   })
 
-  it.each(["/offline-x", "/my-work", "/login", "/tasks/abc", "/sw.js.map.html", "/"])(
-    "runs on %s",
-    (url) => {
-      expect(matches(url)).toBe(true)
-    },
-  )
+  it.each([
+    "/offline-x",
+    "/my-work",
+    "/login",
+    "/tasks/abc",
+    "/sw.js.map.html",
+    "/",
+    "/api/other",
+    "/claude/other.mjs",
+  ])("runs on %s", (url) => {
+    expect(matches(url)).toBe(true)
+  })
 })
 
 describe("service worker headers", () => {

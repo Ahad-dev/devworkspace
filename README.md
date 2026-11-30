@@ -13,6 +13,8 @@ and the others are archived pointing to it. Both need a server-only `ANTHROPIC_A
 ([docs/SECURITY.md](docs/SECURITY.md) §9); merging still works without it, with the tasks' text
 joined. Tests never call the real API: e2e runs a local fake (`tests/e2e/fake-anthropic.mjs`).
 
+**Claude Code tracking** shows which projects your Claude Code sessions are working in (Overview → Working on now) and for how long (`/time`), from a hook that sends only time and place. Setup: Settings → Claude Code tracking, and [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
 - **What it does:** [docs/DevWorkspace_Full_Product_and_Implementation_Specification.md](docs/DevWorkspace_Full_Product_and_Implementation_Specification.md)
 - **Build plan and progress:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - **Security rules:** [docs/SECURITY.md](docs/SECURITY.md)

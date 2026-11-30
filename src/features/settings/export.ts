@@ -43,6 +43,10 @@ export const EXPORT_TABLES: { table: TableName; orderBy: string[] }[] = [
   { table: "document_attachments", orderBy: ["id"] },
   { table: "task_document_links", orderBy: ["task_id", "document_id"] },
   { table: "command_snippets", orderBy: ["id"] },
+  // Claude Code tracking (Plan P15.1). api_tokens is left out: it's a credential (hashes only).
+  { table: "claude_folders", orderBy: ["id"] },
+  { table: "claude_sessions", orderBy: ["id"] },
+  { table: "claude_events", orderBy: ["id"] },
   { table: "activity_events", orderBy: ["id"] },
 ]
 

@@ -1,15 +1,7 @@
 "use client"
 
 import * as React from "react"
-import {
-  BookOpen,
-  FolderPlus,
-  ListPlus,
-  Loader2,
-  Server,
-  Timer,
-  type LucideIcon,
-} from "lucide-react"
+import { BookOpen, FolderPlus, ListPlus, Loader2, Server, type LucideIcon } from "lucide-react"
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { QuickEnvironmentDialog } from "@/features/environments/components/quick-environment-dialog"
@@ -24,7 +16,6 @@ import { QuickTaskDialog } from "@/features/tasks/components/quick-task-dialog"
 export const QUICK_CREATE: { kind: QuickKind; label: string; icon: LucideIcon }[] = [
   { kind: "project", label: "Project", icon: FolderPlus },
   { kind: "task", label: "Task", icon: ListPlus },
-  { kind: "session", label: "Work session", icon: Timer },
   { kind: "document", label: "Document", icon: BookOpen },
   { kind: "environment", label: "Environment", icon: Server },
 ]

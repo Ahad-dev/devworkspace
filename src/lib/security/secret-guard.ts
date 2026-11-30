@@ -37,7 +37,7 @@ const RULES: { kind: string; re: RegExp; message: string }[] = [
   },
   {
     kind: "known-key",
-    re: /\b(?:sk_live_|rk_live_|sk_test_|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[abposr]-|sb_secret_|sbp_|npm_[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30}|SG\.[A-Za-z0-9_-]{16,})/,
+    re: /\b(?:sk_live_|rk_live_|sk_test_|ghp_|gho_|ghu_|ghs_|ghr_|github_pat_|glpat-|xox[abposr]-|sb_secret_|sbp_|dwt_[A-Za-z0-9_-]{20}|npm_[A-Za-z0-9]{20}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30}|SG\.[A-Za-z0-9_-]{16,})/,
     message: "an API key or access token",
   },
   {

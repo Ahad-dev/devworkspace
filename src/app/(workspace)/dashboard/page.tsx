@@ -22,7 +22,10 @@ import {
   listWorkQueue,
 } from "@/features/dashboard/queries"
 import { greeting } from "@/features/dashboard/utils"
+import { WorkingNow } from "@/features/claude/components/working-now"
+import { hasTrackingToken, listWorkingNow } from "@/features/claude/queries"
 import { getMyProfile } from "@/features/profile/queries"
+import { listProjectOptions } from "@/features/tasks/queries"
 import { ActivityList } from "@/features/projects/components/activity-list"
 import { requestTime } from "@/lib/request-time"
 
@@ -59,13 +62,26 @@ function plural(n: number, one: string, many = `${one}s`) {
 async function Dashboard() {
   const [profile, now] = await Promise.all([getMyProfile(), requestTime()])
   const tz = profile.timezone
-  const [summary, focus, queue, upcoming, projects, activity] = await Promise.all([
+  const [
+    summary,
+    focus,
+    queue,
+    upcoming,
+    projects,
+    activity,
+    working,
+    projectOptions,
+    trackingSetUp,
+  ] = await Promise.all([
     getDashboardSummary(),
     getCurrentFocus(),
     listWorkQueue(8),
     listUpcoming(tz, now, 8),
     listProjectOverview(8),
     listRecentActivity(10),
+    listWorkingNow(now),
+    listProjectOptions(),
+    hasTrackingToken(),
   ])
   const name = profile.displayName?.trim().split(/\s+/)[0]
   const headline = [
@@ -94,9 +110,25 @@ async function Dashboard() {
       ) : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col gap-8">
-            <DashboardSection title="Current focus" id="focus-heading">
-              <FocusCard session={focus} renderedAt={now} />
+            {/* Plan P15.3: which projects Claude Code is working in, from the tracking hook. */}
+            <DashboardSection
+              title="Working on now"
+              id="now-heading"
+              action={<SectionLink href="/time">Time</SectionLink>}
+            >
+              <WorkingNow
+                sessions={working}
+                projects={projectOptions}
+                nowMs={now}
+                trackingSetUp={trackingSetUp}
+              />
             </DashboardSection>
+
+            {focus ? (
+              <DashboardSection title="Open work session" id="focus-heading">
+                <FocusCard session={focus} renderedAt={now} />
+              </DashboardSection>
+            ) : null}
 
             <DashboardSection
               title="Work queue"

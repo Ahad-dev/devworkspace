@@ -50,15 +50,21 @@ test("dashboard quick actions, focus and global search", async ({ page }) => {
     timeout: 30_000,
   })
 
-  // Start a session from the dashboard; it becomes the current focus.
-  await actions.getByRole("button", { name: "Start session" }).click()
-  const start = page.getByRole("dialog", { name: "Start a work session" })
-  await start.getByRole("combobox", { name: "Task" }).click()
-  await page.getByRole("option", { name: new RegExp(taskTitle) }).click()
-  await start.getByRole("button", { name: "Start session" }).click()
+  // Overview leads with Claude Code tracking (Plan P15.3); a work session started from the task
+  // still shows below it while it's open.
+  await expect(page.getByRole("region", { name: "Working on now" })).toBeVisible()
+  await expect(actions.getByRole("button", { name: "Start session" })).toHaveCount(0)
+  await page.goto(`/projects/${projectId}/tasks?layout=list`)
+  await page.getByRole("link", { name: taskTitle }).click()
   await expect(page).toHaveURL(/\/tasks\/[0-9a-f-]{36}$/, { timeout: 30_000 })
+  await page.getByRole("button", { name: "Start work" }).click()
+  const leftover = page.getByRole("alertdialog", { name: "Another session is running" })
+  if (await leftover.isVisible({ timeout: 3_000 }).catch(() => false)) {
+    await leftover.getByRole("button", { name: "Finish it and switch" }).click()
+  }
+  await expect(page.getByText("Working now")).toBeVisible({ timeout: 30_000 })
   await page.goto("/dashboard")
-  const focus = page.getByRole("region", { name: "Current focus" })
+  const focus = page.getByRole("region", { name: "Open work session" })
   await expect(focus.getByText("Working on")).toBeVisible()
   await expect(focus.getByRole("link", { name: taskTitle })).toBeVisible()
   await expect(focus.getByRole("timer")).toBeVisible()

@@ -6,6 +6,8 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header"
 import { ThemeSelect } from "@/components/shared/theme-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProfileForm } from "@/features/profile/components/profile-form"
+import { TrackingSettings } from "@/features/claude/components/tracking-settings"
+import { listApiTokens } from "@/features/claude/queries"
 import { getMyProfile } from "@/features/profile/queries"
 import { DeleteAccountDialog } from "@/features/settings/components/delete-account-dialog"
 import { DevicePanel } from "@/features/settings/components/device-panel"
@@ -14,6 +16,7 @@ import { hasVault } from "@/features/vault/queries"
 import { ExportPanel } from "@/features/settings/components/export-panel"
 import { SecurityPanel } from "@/features/settings/components/security-panel"
 import { TaskViewForm } from "@/features/settings/components/task-view-form"
+import { env } from "@/lib/env"
 import { accountDeletionAvailable } from "@/lib/supabase/admin"
 import { ENVIRONMENT_TYPES, PRIORITIES, TASK_STATUSES } from "@/lib/constants/domain"
 
@@ -116,6 +119,16 @@ export default function Page() {
         </SettingsSection>
 
         <SettingsSection
+          id="claude-heading"
+          title="Claude Code tracking"
+          description="Shows which projects your Claude Code sessions are working in, and for how long. The hook sends only time and place, never your prompts."
+        >
+          <Suspense fallback={<Skeleton className="h-40 w-full" />}>
+            <ClaudeTrackingSection />
+          </Suspense>
+        </SettingsSection>
+
+        <SettingsSection
           id="vault-heading"
           title="Password vault"
           description="The encrypted store for your accounts' passwords and keys."
@@ -175,6 +188,17 @@ async function TaskViewSettings() {
 async function SecuritySettings() {
   const profile = await getMyProfile()
   return <SecurityPanel email={profile.email} />
+}
+
+async function ClaudeTrackingSection() {
+  const [tokens, profile] = await Promise.all([listApiTokens(), getMyProfile()])
+  return (
+    <TrackingSettings
+      tokens={tokens}
+      siteUrl={env.NEXT_PUBLIC_SITE_URL}
+      timeZone={profile.timezone}
+    />
+  )
 }
 
 async function VaultSettingsSection() {

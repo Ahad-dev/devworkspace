@@ -139,6 +139,7 @@ test("axe: no violations on the main pages, light and dark", async ({ page }) =>
     `/projects/${ids.project}/repositories`,
     `/tasks/${ids.task}`,
     "/sessions",
+    "/time",
     "/environments",
     `/environments/${ids.env}`,
     `/environments/compare?project=${ids.project}`,
