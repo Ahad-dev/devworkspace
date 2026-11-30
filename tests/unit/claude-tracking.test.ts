@@ -181,9 +181,9 @@ describe("the hook script", () => {
     rmSync(dir, { recursive: true, force: true })
   })
 
-  function run(input: unknown, config: unknown) {
+  function run(input: unknown, config: unknown, { bom = false } = {}) {
     const cfg = join(dir, `config-${received.length}-${Math.random()}.json`)
-    if (config) writeFileSync(cfg, JSON.stringify(config))
+    if (config) writeFileSync(cfg, (bom ? "﻿" : "") + JSON.stringify(config))
     return new Promise<{ code: number | null; stdout: string; ms: number }>((done) => {
       const started = Date.now()
       const child = spawn(process.execPath, [script], {
@@ -222,6 +222,14 @@ describe("the hook script", () => {
     expect(sent.body).not.toContain("PRIVATE PROMPT")
     expect(sent.body).not.toContain("s3cretpw")
     expect(sent.body).not.toContain("transcript")
+  })
+
+  it("reads a config saved with a byte-order mark (Windows PowerShell, some editors)", async () => {
+    const before = received.length
+    const r = await run({ ...event, cwd: repo }, { url, token: TOKEN }, { bom: true })
+    expect(r).toMatchObject({ code: 0, stdout: "" })
+    expect(received).toHaveLength(before + 1)
+    expect(received.at(-1)!.headers.authorization).toBe(`Bearer ${TOKEN}`)
   })
 
   it("does nothing without a config or for other events", async () => {

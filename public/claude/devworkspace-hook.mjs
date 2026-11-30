@@ -24,7 +24,9 @@ const KINDS = {
 
 function readJson(source) {
   try {
-    return JSON.parse(readFileSync(source, "utf8"))
+    // Windows tools (PowerShell's Set-Content -Encoding utf8, some editors) start the file with a
+    // byte-order mark, which JSON.parse rejects; drop it.
+    return JSON.parse(readFileSync(source, "utf8").replace(/^﻿/, ""))
   } catch {
     return null
   }
