@@ -1,14 +1,19 @@
+"use client"
+
 import Link from "next/link"
 import { FolderGit2, GitBranch, Settings2, Terminal } from "lucide-react"
 
+import { useNow } from "@/features/sessions/components/session-timer"
 import { formatDuration } from "@/features/sessions/utils"
 import type { WorkingSession } from "../queries"
-import { groupWorkingNow } from "../utils"
+import { groupWorkingNow, stillWorking } from "../utils"
 import { ChooseProject } from "./choose-project"
 
 /**
  * "Working on now" (Plan P15.3): every project with a Claude Code session active in the last 30
- * minutes, from the tracking hook. Unlinked folders can be linked to a project right here.
+ * minutes, from the tracking hook. Unlinked folders can be linked to a project right here. The
+ * "idle" and "so far" times tick on the client and quiet sessions drop off on their own (P16.3);
+ * LiveRefresh brings new events.
  */
 export function WorkingNow({
   sessions,
@@ -21,7 +26,9 @@ export function WorkingNow({
   nowMs: number
   trackingSetUp: boolean
 }) {
-  if (sessions.length === 0) {
+  const now = useNow(nowMs)
+  const live = stillWorking(sessions, now)
+  if (live.length === 0) {
     return (
       <div className="flex flex-col gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
         <p className="flex items-center gap-2">
@@ -46,10 +53,10 @@ export function WorkingNow({
 
   return (
     <ul className="flex flex-col divide-y rounded-lg border">
-      {groupWorkingNow(sessions).map((g) => {
+      {groupWorkingNow(live).map((g) => {
         const latest = g.sessions[0]!
         const since = Math.min(...g.sessions.map((s) => Date.parse(s.started_at)))
-        const idleMin = Math.floor((nowMs - Date.parse(latest.last_event_at)) / 60_000)
+        const idleMin = Math.floor((now - Date.parse(latest.last_event_at)) / 60_000)
         const busy = g.sessions.some((s) => s.busy)
         const branches = [...new Set(g.sessions.flatMap((s) => (s.branch ? [s.branch] : [])))]
         return (
@@ -81,7 +88,7 @@ export function WorkingNow({
                 <span>
                   {busy ? "Claude is working" : idleMin < 1 ? "Just now" : `Idle ${idleMin} min`}
                 </span>
-                <span>· {formatDuration((nowMs - since) / 1000)} so far</span>
+                <span>· {formatDuration((now - since) / 1000)} so far</span>
                 {g.sessions.length > 1 ? <span>· {g.sessions.length} sessions</span> : null}
                 {branches.length ? (
                   <span className="inline-flex items-center gap-1">

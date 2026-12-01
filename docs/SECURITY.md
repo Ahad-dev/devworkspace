@@ -185,6 +185,11 @@ folder, so DevWorkspace can show "Working on now" and time per project.
   surface.
 - **The script is public** (`/claude/devworkspace-hook.mjs`): it holds no secrets and prints nothing; it always
   exits 0 so it can never block Claude.
+- **Live updates (Phase 16).** `claude_sessions` is the only table in the `supabase_realtime` publication.
+  Overview and the Time page subscribe to its changes for the signed-in owner (`owner_id=eq.<uid>`), and Realtime
+  checks RLS on every change message, so nobody receives another owner's rows. A change only triggers a refresh;
+  the rows hold no secrets (folder, remote without credentials, branch, timestamps). `claude_events`,
+  `claude_folders` and `api_tokens` are not published. Subscriptions are removed when the page unmounts.
 
 ## 11. Reporting
 

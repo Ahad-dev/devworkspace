@@ -6,6 +6,7 @@ import { FolderGit2 } from "lucide-react"
 import { PageContainer, PageHeader } from "@/components/shared/page-header"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ChooseProject } from "@/features/claude/components/choose-project"
+import { LiveRefresh } from "@/features/claude/components/live-refresh"
 import { TimeReport } from "@/features/claude/components/time-report"
 import { getTimeReport, listUnlinkedFolders } from "@/features/claude/queries"
 import { parseRange, RANGE_LABELS, RANGES } from "@/features/claude/utils"
@@ -62,6 +63,9 @@ async function TimeContent({ searchParams }: { searchParams: PageProps<"/time">[
       </nav>
 
       <TimeReport report={report} />
+      {/* Plan P16.3: refresh on every hook event, and each minute while the range includes today
+          (totals grow with the clock between events). */}
+      <LiveRefresh userId={profile.id} everyMs={key === "last-week" ? undefined : 60_000} />
 
       {unlinked.length ? (
         <section aria-labelledby="unlinked-heading" className="flex flex-col gap-3">

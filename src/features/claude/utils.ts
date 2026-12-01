@@ -72,6 +72,11 @@ type Running = {
   busy: boolean
 }
 
+/** Sessions still "now" at `nowMs`: an event within the last 30 minutes (the server query's rule). */
+export function stillWorking<T extends { last_event_at: string }>(sessions: T[], nowMs: number) {
+  return sessions.filter((s) => Date.parse(s.last_event_at) >= nowMs - NOW_WINDOW_MS)
+}
+
 /** Running sessions grouped by project (unlinked folders each on their own), most recent first. */
 export function groupWorkingNow<T extends Running>(sessions: T[]) {
   const groups = new Map<string, { key: string; project: T["project"]; sessions: T[] }>()

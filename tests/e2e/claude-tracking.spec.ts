@@ -23,9 +23,15 @@ test.beforeAll(async () => {
     .select("id")
     .single()
   projectId = data!.id
-  await c
-    .from("repositories")
-    .insert({ project_id: projectId, name: "portal", remote_url: "git@github.com:acme/portal.git" })
+  const { data: docs } = await c
+    .from("projects")
+    .insert({ name: "Docs site", project_type: "client" })
+    .select("id")
+    .single()
+  await c.from("repositories").insert([
+    { project_id: projectId, name: "portal", remote_url: "git@github.com:acme/portal.git" },
+    { project_id: docs!.id, name: "docs", remote_url: "git@github.com:acme/docs.git" },
+  ])
   await c.auth.signOut({ scope: "local" })
 })
 
@@ -76,34 +82,58 @@ test("a token from Settings lets the hook report; Overview and Time show the pro
     git_remote: "https://github.com/acme/portal.git",
     branch: "feature/login",
   }
+
+  // Overview is open before anything happens; from here on it updates live, with no reload (P16).
+  await page.goto("/dashboard")
+  const now = page.getByRole("region", { name: "Working on now" })
+  await expect(now).toContainText("No Claude Code session is running right now.")
+  await page.waitForTimeout(2000) // let the Realtime channel join
+  const live = { timeout: 20_000 }
+
   expect((await post({ event: "start", ...portal })).status()).toBe(204)
+  await expect(now.getByRole("link", { name: "Portal" })).toBeVisible(live)
   expect((await post({ event: "prompt", ...portal })).status()).toBe(204)
+  await expect(now).toContainText("Claude is working", live)
+  await expect(now).toContainText("feature/login")
   expect(
     (await post({ event: "start", session_id: "e2e-notes", cwd: "C:\\misc\\notes" })).status(),
   ).toBe(204)
+  await expect(now.getByRole("combobox", { name: "Choose the project for notes" })).toBeVisible(
+    live,
+  )
   // Anything else is refused: extra fields, a bad token.
   expect((await post({ event: "prompt", ...portal, prompt: "secret" })).status()).toBe(400)
   expect((await post({ event: "start", ...portal }, `Bearer dwt_${"x".repeat(43)}`)).status()).toBe(
     401,
   )
 
-  // Overview: Portal is being worked on; the unknown folder can be linked right there.
-  await page.goto("/dashboard")
-  const now = page.getByRole("region", { name: "Working on now" })
-  await expect(now.getByRole("link", { name: "Portal" })).toBeVisible({ timeout: 30_000 })
-  await expect(now).toContainText("Claude is working")
-  await expect(now).toContainText("feature/login")
+  // The unknown folder can be linked right there.
   await now.getByRole("combobox", { name: "Choose the project for notes" }).click()
   await page.getByRole("option", { name: "Portal" }).click()
   await expect(now.getByRole("combobox", { name: "Choose the project for notes" })).toHaveCount(0, {
     timeout: 30_000,
   })
   await expect(now).toContainText("2 sessions")
+  // Claude finishes its turn: busy turns to idle, still without a reload.
+  expect((await post({ event: "stop", ...portal })).status()).toBe(204)
+  await expect(now).not.toContainText("Claude is working", live)
+  await expect(now).toContainText("Just now")
 
-  // Time: Portal has this week's time.
-  await page.goto("/time")
+  // Time: Portal has this week's time; work in another project shows up live (P16).
+  await page.goto("/time?range=today")
   const byProject = page.getByRole("region", { name: "By project" })
   await expect(byProject.getByRole("link", { name: "Portal" })).toBeVisible({ timeout: 30_000 })
+  await expect(byProject.getByRole("link", { name: "Docs site" })).toHaveCount(0)
+  await page.waitForTimeout(2000) // let the Realtime channel join
+  const docs = {
+    session_id: "e2e-docs-1",
+    cwd: "C:\\code\\docs",
+    git_remote: "git@github.com:acme/docs.git",
+  }
+  expect((await post({ event: "start", ...docs })).status()).toBe(204)
+  await page.waitForTimeout(3000)
+  expect((await post({ event: "prompt", ...docs })).status()).toBe(204)
+  await expect(byProject.getByRole("link", { name: "Docs site" })).toBeVisible(live)
   await scan(page, "time")
 
   // Revoking the token stops the hook.

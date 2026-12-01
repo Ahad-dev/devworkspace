@@ -156,5 +156,9 @@ Shows which projects Claude Code sessions are working in (Overview → Working o
   exits 0. Without `devworkspace.json` it does nothing. A revoked token gets 401 (create a new one). The `url` must be
   the public production address (`NEXT_PUBLIC_SITE_URL`, `https://devworkspace-alpha.vercel.app`): a deployment URL
   behind Vercel Authentication answers every event with Vercel's own 401.
+- **Live updates (Phase 16).** Overview and the Time page update by themselves through Supabase Realtime
+  (`claude_sessions` is in the `supabase_realtime` publication); no reload needed. If Realtime is down they fall
+  back to refreshing every 30 seconds while visible. A restored or new database needs migration
+  `20261130165729_claude_sessions_realtime.sql` applied for this to work.
 - **Requirements.** Node 18 or later on the computer (for `fetch`), and `git` for the remote and branch.
 - **Turning it off.** Revoke the token in Settings, or remove the hooks block.

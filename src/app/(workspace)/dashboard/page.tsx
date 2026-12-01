@@ -22,6 +22,7 @@ import {
   listWorkQueue,
 } from "@/features/dashboard/queries"
 import { greeting } from "@/features/dashboard/utils"
+import { LiveRefresh } from "@/features/claude/components/live-refresh"
 import { WorkingNow } from "@/features/claude/components/working-now"
 import { hasTrackingToken, listWorkingNow } from "@/features/claude/queries"
 import { getMyProfile } from "@/features/profile/queries"
@@ -122,6 +123,8 @@ async function Dashboard() {
                 nowMs={now}
                 trackingSetUp={trackingSetUp}
               />
+              {/* Plan P16.3: refresh on every hook event, no reload needed. */}
+              {trackingSetUp ? <LiveRefresh userId={profile.id} /> : null}
             </DashboardSection>
 
             {focus ? (

@@ -286,4 +286,44 @@ describe("claude code tracking", () => {
     })
     expect(time.data).toEqual([])
   })
+
+  it("streams session changes to their owner only (Realtime, P16.4)", async () => {
+    type Change = { eventType: string; new: { owner_id?: string; external_id?: string } }
+    const listen = async (u: TestUser, filter?: string) => {
+      const got: Change[] = []
+      await u.client.realtime.setAuth()
+      const channel = u.client
+        .channel(`test-claude-${randomBytes(4).toString("hex")}`)
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "claude_sessions", ...(filter ? { filter } : {}) },
+          (payload) => got.push(payload as unknown as Change),
+        )
+      await new Promise<void>((resolve, reject) => {
+        channel.subscribe((status, err) => {
+          if (status === "SUBSCRIBED") resolve()
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT")
+            reject(err ?? new Error(status))
+        })
+      })
+      return { got, stop: () => u.client.removeChannel(channel) }
+    }
+
+    // A listens the way the app does (filtered to their id); B listens with no filter at all.
+    const mine = await listen(a, `owner_id=eq.${a.id}`)
+    const theirs = await listen(b)
+    try {
+      expect((await send("s-live", "start", "C:\\live\\app")).error).toBeNull()
+      expect((await send("s-live", "prompt", "C:\\live\\app")).error).toBeNull()
+      await expect.poll(() => mine.got.length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2)
+      expect(mine.got.every((c) => c.new.owner_id === a.id && c.new.external_id === "s-live")).toBe(
+        true,
+      )
+      // RLS is checked on every message: B gets nothing, even unfiltered.
+      await new Promise((r) => setTimeout(r, 2000))
+      expect(theirs.got).toEqual([])
+    } finally {
+      await Promise.allSettled([mine.stop(), theirs.stop()])
+    }
+  })
 })

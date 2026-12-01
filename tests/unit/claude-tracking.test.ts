@@ -5,8 +5,9 @@ import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { createRefresher } from "@/features/claude/live"
 import { claudeEventSchema, stripRemoteCredentials, TOKEN_PATTERN } from "@/features/claude/schemas"
 import { HOOKS_JSON, installCommand } from "@/features/claude/setup"
 import {
@@ -14,6 +15,7 @@ import {
   parseRange,
   rangeFor,
   startOfDayInZone,
+  stillWorking,
   summarize,
 } from "@/features/claude/utils"
 
@@ -134,6 +136,67 @@ describe("report ranges", () => {
       ["p", 2],
       ["folder:4", 1],
     ])
+  })
+
+  it("drops sessions quiet for 30 minutes, as the clock moves (P16.3)", () => {
+    const at = (iso: string) => ({ id: iso, last_event_at: iso })
+    const sessions = [at("2026-11-30T10:00:00Z"), at("2026-11-30T10:20:00Z")]
+    const now = (iso: string) => Date.parse(iso)
+    expect(stillWorking(sessions, now("2026-11-30T10:30:00Z"))).toHaveLength(2)
+    expect(stillWorking(sessions, now("2026-11-30T10:30:01Z")).map((s) => s.id)).toEqual([
+      "2026-11-30T10:20:00Z",
+    ])
+    expect(stillWorking(sessions, now("2026-11-30T10:50:01Z"))).toEqual([])
+  })
+})
+
+describe("live refresh (P16.2)", () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  function setup() {
+    let visible = true
+    const refresh = vi.fn()
+    const r = createRefresher({ refresh, isVisible: () => visible, debounceMs: 750 })
+    return { r, refresh, setVisible: (v: boolean) => (visible = v) }
+  }
+
+  it("turns a burst of changes into one refresh", () => {
+    const { r, refresh } = setup()
+    r.change()
+    vi.advanceTimersByTime(500)
+    r.change()
+    r.change()
+    vi.advanceTimersByTime(749)
+    expect(refresh).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("waits for a hidden tab to be visible, then refreshes once", () => {
+    const { r, refresh, setVisible } = setup()
+    setVisible(false)
+    r.change()
+    r.change()
+    r.visible() // still hidden (e.g. a focus event without visibility)
+    vi.advanceTimersByTime(5000)
+    expect(refresh).not.toHaveBeenCalled()
+    setVisible(true)
+    r.visible()
+    vi.advanceTimersByTime(750)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    r.visible() // nothing pending any more
+    vi.advanceTimersByTime(5000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("does nothing on return when nothing changed, and nothing after dispose", () => {
+    const { r, refresh } = setup()
+    r.visible()
+    r.change()
+    r.dispose()
+    vi.advanceTimersByTime(5000)
+    expect(refresh).not.toHaveBeenCalled()
   })
 })
 
