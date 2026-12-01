@@ -40,6 +40,8 @@ test.afterAll(async () => {
 })
 
 async function scan(page: Page, label: string) {
+  // From the top: whatever a step scrolled under the sticky header would read as "obscured".
+  await page.evaluate(() => window.scrollTo(0, 0))
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude("nextjs-portal")

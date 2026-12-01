@@ -24,7 +24,7 @@ import { TASK_STATUS_META, type TaskStatus } from "@/lib/constants/domain"
 import { cn } from "@/lib/utils"
 import { changeTaskStatus } from "../actions"
 import type { TaskListRow } from "../queries"
-import { compareTasks } from "../utils"
+import { compareTasks, DONE_WINDOW_FOOTERS, type DoneWindow } from "../utils"
 import { BlockerDialog } from "./blocker-dialog"
 import { QuickTaskDialog } from "./quick-task-dialog"
 import { DueDate, LabelChips } from "./task-chips"
@@ -66,8 +66,8 @@ export function TaskBoard({
   timeZone: string
   /** Adds a "+" to the Inbox column that opens quick add. */
   quickAdd?: { fixedProject?: Option; projects?: Option[] | Promise<Option[]> }
-  /** A link under the Done column to the full history. */
-  doneFooter?: { href: string; days: number }
+  /** A link under the Done column to the full history, saying how far back the column goes. */
+  doneFooter?: { href: string; window: DoneWindow }
 }) {
   const [optimistic, applyMove] = React.useOptimistic(tasks, (state: TaskListRow[], m: Move) =>
     state.map((t) =>
@@ -223,7 +223,7 @@ export function TaskBoard({
                       href={doneFooter.href}
                       className="inline-flex items-center gap-1 px-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
-                      Done in the last {doneFooter.days} days. See all completed
+                      {DONE_WINDOW_FOOTERS[doneFooter.window]} See all completed
                       <ArrowRight className="size-3" aria-hidden />
                     </Link>
                   ) : null

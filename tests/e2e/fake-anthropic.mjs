@@ -29,6 +29,33 @@ function reply(body) {
   if (system.includes("combine several tasks")) {
     return message(body, mergeReply(text))
   }
+  // Work summary (Plan P18.5): finished tasks labelled "bug" are fixed, other finished ones added,
+  // moved ones in progress; one section per project it was given.
+  if (system.includes("update for a client")) {
+    const sections = [...text.matchAll(/<project name="([^"]+)">([\s\S]*?)<\/project>/g)].map(
+      ([, project, body]) => {
+        const part = (head) =>
+          (new RegExp(`${head}:\\n([\\s\\S]*?)(?:\\n[A-Z][^\\n]*:\\n|$)`).exec(body)?.[1] ?? "")
+            .split("\n")
+            .filter((l) => l.startsWith("- "))
+            .map((l) => l.slice(2))
+        const finished = part("Finished")
+        const title = (l) => l.replace(/ \(part of:.*$/, "").replace(/ \[labels:.*$/, "")
+        return {
+          project,
+          fixed: finished
+            .filter((l) => /labels:.*\bbug\b/.test(l))
+            .map((l) => `Fixed: ${title(l)}`),
+          added: finished
+            .filter((l) => !/labels:.*\bbug\b/.test(l))
+            .map((l) => `Added: ${title(l)}`),
+          improved: [],
+          in_progress: part("Moved forward \\(not finished\\)").map((l) => l.split(":")[0]),
+        }
+      },
+    )
+    return message(body, { sections })
+  }
   // Focus notes (Plan P17.5): a line naming the task it was given.
   if (system.includes("notes for one focus period")) {
     const task = /^Task: (.+)$/m.exec(text)?.[1] ?? "the task"

@@ -17,6 +17,8 @@ joined. Tests never call the real API: e2e runs a local fake (`tests/e2e/fake-an
 
 **Focus** (`/focus`) is a Pomodoro-style timer: focus periods with short breaks and a long break every few, optionally on a task. It alerts with a chime, a desktop notification and the tab title, can start the next period on its own, tracks a daily goal and streak, and keeps notes per period, drafted by Claude for focus on a task (a setting).
 
+**Summary** (`/summary`) shows what was done in a day, a week or any range, for one project or all, and has Claude turn it into client-ready points (Fixed, Added, Improved, In progress) that you edit, copy and keep in a history. The task board shows only tasks done today in its Done column (or this week, or 14 days; a filter and a Settings default).
+
 - **What it does:** [docs/DevWorkspace_Full_Product_and_Implementation_Specification.md](docs/DevWorkspace_Full_Product_and_Implementation_Specification.md)
 - **Build plan and progress:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - **Security rules:** [docs/SECURITY.md](docs/SECURITY.md)

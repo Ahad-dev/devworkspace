@@ -1708,6 +1708,44 @@ export type Database = {
           },
         ]
       }
+      work_summaries: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          owner_id: string
+          period_from: string
+          period_to: string
+          project_id: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          period_from: string
+          period_to: string
+          project_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          period_from?: string
+          period_to?: string
+          project_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_summaries_project_owner_fkey"
+            columns: ["project_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
     }
     Views: {
       project_summaries: {

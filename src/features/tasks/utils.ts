@@ -1,3 +1,5 @@
+import { rangeFor, startOfDayInZone } from "@/features/claude/utils"
+import { addDays } from "@/features/dashboard/utils"
 import {
   labelColor,
   PRIORITY_META,
@@ -6,6 +8,7 @@ import {
   type Priority,
   type TaskStatus,
 } from "@/lib/constants/domain"
+import { toZonedDateInput } from "@/lib/timezones"
 
 /** Pure task rules shared by queries, lists, the board and tests (Spec FR-02, FR-06). */
 
@@ -71,6 +74,33 @@ export type TaskSort = (typeof TASK_SORTS)[number]
 export const TASK_FLAGS = ["overdue", "no-next-action"] as const
 export type TaskFlag = (typeof TASK_FLAGS)[number]
 
+/** How far back the board's Done column goes (Plan P18.4), in the owner's timezone. */
+export const DONE_WINDOWS = ["today", "week", "two-weeks"] as const
+export type DoneWindow = (typeof DONE_WINDOWS)[number]
+
+export const DONE_WINDOW_LABELS: Record<DoneWindow, string> = {
+  today: "Today",
+  week: "This week",
+  "two-weeks": "Last 14 days",
+}
+
+/** The Done column's footer for each window, before "See all completed". */
+export const DONE_WINDOW_FOOTERS: Record<DoneWindow, string> = {
+  today: "Done today.",
+  week: "Done this week.",
+  "two-weeks": "Done in the last 14 days.",
+}
+
+/**
+ * The first instant (ISO) a Done task can have been completed at and still be on the board: the
+ * start of today, of this week (Monday) or of the day 14 days ago, all in the owner's timezone.
+ */
+export function doneSince(window: DoneWindow, nowMs: number, timeZone: string): string {
+  if (window === "week") return rangeFor("week", nowMs, timeZone).from
+  const today = toZonedDateInput(new Date(nowMs).toISOString(), timeZone)
+  return startOfDayInZone(window === "today" ? today : addDays(today, -14), timeZone)
+}
+
 export type TaskFilters = {
   view: TaskView
   layout: "list" | "board"
@@ -82,24 +112,35 @@ export type TaskFilters = {
   labelId: string | null
   flags: TaskFlag[]
   sort: TaskSort
+  /** The board's Done column window (Plan P18.4). */
+  done: DoneWindow
   page: number
 }
 
 /** The user's default task view (Spec §6.11; Plan P8.1), kept in profiles.preferences.task_view. */
-export type TaskViewDefaults = { layout: "list" | "board"; sort: TaskSort }
+export type TaskViewDefaults = { layout: "list" | "board"; sort: TaskSort; done: DoneWindow }
 // The board is the default everywhere (owner's request, Plan P10.1); the list stays a switch.
-export const DEFAULT_TASK_VIEW: TaskViewDefaults = { layout: "board", sort: "priority" }
+// Its Done column shows today's work unless the owner picks a longer window (Plan P18.4).
+export const DEFAULT_TASK_VIEW: TaskViewDefaults = {
+  layout: "board",
+  sort: "priority",
+  done: "today",
+}
 
 /** Reads preferences.task_view, ignoring anything unexpected. */
 export function parseTaskViewPreference(preferences: unknown): TaskViewDefaults {
-  const raw = (preferences as { task_view?: { layout?: unknown; sort?: unknown } } | null)
-    ?.task_view
+  const raw = (
+    preferences as { task_view?: { layout?: unknown; sort?: unknown; done?: unknown } } | null
+  )?.task_view
   const layout =
     raw?.layout === "list" || raw?.layout === "board" ? raw.layout : DEFAULT_TASK_VIEW.layout
   const sort = (TASK_SORTS as readonly unknown[]).includes(raw?.sort)
     ? (raw!.sort as TaskSort)
     : DEFAULT_TASK_VIEW.sort
-  return { layout, sort }
+  const done = (DONE_WINDOWS as readonly unknown[]).includes(raw?.done)
+    ? (raw!.done as DoneWindow)
+    : DEFAULT_TASK_VIEW.done
+  return { layout, sort, done }
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -124,6 +165,7 @@ export function parseTaskFilters(
 
   const view = one("view") as TaskView
   const sort = one("sort") as TaskSort
+  const done = one("done") as DoneWindow
   const project = one("project")
   const label = one("label")
   const repo = one("repo")
@@ -150,6 +192,7 @@ export function parseTaskFilters(
     labelId: UUID.test(label) ? label : null,
     flags: many("flags", TASK_FLAGS),
     sort: TASK_SORTS.includes(sort) ? sort : defaults.sort,
+    done: DONE_WINDOWS.includes(done) ? done : defaults.done,
     page: Number.isFinite(page) && page > 0 ? page : 1,
   }
 }
@@ -159,9 +202,6 @@ export const LIST_ONLY_VIEWS: readonly TaskView[] = ["completed", "archived"]
 
 /** Board columns: every status in workflow order. */
 export const BOARD_COLUMNS: readonly TaskStatus[] = TASK_STATUSES
-
-/** In the "All" board, the Done column keeps tasks completed in this many days. */
-export const BOARD_DONE_DAYS = 14
 
 /**
  * The columns that can hold tasks for these filters, in workflow order, so a filtered board isn't

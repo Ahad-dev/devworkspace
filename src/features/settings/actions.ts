@@ -6,7 +6,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 
 import type { FormState } from "@/features/projects/schemas"
-import { TASK_SORTS } from "@/features/tasks/utils"
+import { DONE_WINDOWS, TASK_SORTS } from "@/features/tasks/utils"
 import { requireUser } from "@/lib/auth/session"
 import { env } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -19,6 +19,7 @@ import { deleteAccountCompletely } from "./account"
 const taskViewSchema = z.object({
   layout: z.enum(["list", "board"], "Choose a layout"),
   sort: z.enum(TASK_SORTS, "Choose a sort order"),
+  done: z.enum(DONE_WINDOWS, "Choose how far back the Done column goes"),
 })
 
 export async function saveTaskViewDefaults(
@@ -28,6 +29,7 @@ export async function saveTaskViewDefaults(
   const parsed = taskViewSchema.safeParse({
     layout: formData.get("layout"),
     sort: formData.get("sort"),
+    done: formData.get("done"),
   })
   if (!parsed.success) {
     return { status: "error", fieldErrors: z.flattenError(parsed.error).fieldErrors }

@@ -180,3 +180,14 @@ A Pomodoro-style timer at `/focus`, with a compact timer in the header while a p
   API when it ends (docs/SECURITY.md §9). It needs `ANTHROPIC_API_KEY`; without it, notes are typed by hand.
 - **Restoring a database** needs migrations `20261201120257_focus_activity_type.sql` and
   `20261201120305_focus_periods.sql`.
+
+## 9. Work summary and the Done filter (Phase 18)
+
+- **Summary** (`/summary`, or "Summary" on a project) lists what was finished, moved forward, reopened or added in
+  a period (local days in your timezone, at most 31), for one project or all. "Write summary with Claude" sends
+  only those facts (docs/SECURITY.md §9) and needs `ANTHROPIC_API_KEY`; without it, write the update yourself.
+  "Copy & save" keeps the edited text in `work_summaries` (Saved summaries); "Copy only" keeps nothing.
+- **The board's Done column** shows tasks done today by default, from midnight in your timezone; pick This week or
+  Last 14 days in the filter bar, or set the default under Settings → Default task view. All completed tasks are
+  still in the Completed view.
+- **Restoring a database** needs migration `20261201135126_work_summaries.sql`.

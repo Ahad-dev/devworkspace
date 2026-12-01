@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select"
 import { FormMessage } from "@/features/auth/components/form-message"
 import { initialFormState, type FormState } from "@/features/projects/schemas"
-import type { TaskViewDefaults } from "@/features/tasks/utils"
+import { DONE_WINDOW_LABELS, DONE_WINDOWS, type TaskViewDefaults } from "@/features/tasks/utils"
 import { saveTaskViewDefaults } from "../actions"
 
 const SORT_LABELS: Record<TaskViewDefaults["sort"], string> = {
@@ -76,9 +76,25 @@ export function TaskViewForm({ defaults }: { defaults: TaskViewDefaults }) {
             </SelectContent>
           </Select>
         </Field>
+        <Field>
+          <FieldLabel htmlFor="task-view-done">Show done tasks from</FieldLabel>
+          <Select name="done" defaultValue={defaults.done}>
+            <SelectTrigger id="task-view-done" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DONE_WINDOWS.map((w) => (
+                <SelectItem key={w} value={w}>
+                  {DONE_WINDOW_LABELS[w]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
       </FieldGroup>
       <FieldDescription>
-        Links and the view switcher still override this for one visit.
+        The board&apos;s Done column keeps tasks finished in this window, in your timezone; the
+        Completed view has them all. Links and the view switcher still override these for one visit.
       </FieldDescription>
       <div>
         <Button type="submit" size="sm" disabled={pending}>

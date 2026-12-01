@@ -187,6 +187,12 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
     })
     expect(focus.error).toBeNull()
     id.focus = focus.data!
+    id.summary = await ins("work_summaries", {
+      project_id: id.project,
+      period_from: "2026-12-01",
+      period_to: "2026-12-01",
+      body: "Fixed: the login form",
+    })
   })
 
   afterAll(async () => {
@@ -309,6 +315,16 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
       key: byId("claudeFolder"),
       patch: { folder_key: "taken" },
       intrude: () => ({ folder_key: "c:/intruder", project_id: id.project }),
+    },
+    work_summaries: {
+      key: byId("summary"),
+      patch: { body: "Taken over" },
+      intrude: () => ({
+        project_id: id.project,
+        period_from: "2026-12-01",
+        period_to: "2026-12-01",
+        body: "Forged",
+      }),
     },
     focus_periods: {
       key: byId("focus"),

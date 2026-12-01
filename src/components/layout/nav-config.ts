@@ -9,6 +9,7 @@ import {
   KeyRound,
   LayoutDashboard,
   ListTodo,
+  ScrollText,
   Server,
   Settings,
   Timer,
@@ -41,6 +42,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Time", href: "/time", icon: Clock },
       // Plan P17.4: the focus timer.
       { title: "Focus", href: "/focus", icon: Focus },
+      // Plan P18.3: what was done, and a client update written by Claude.
+      { title: "Summary", href: "/summary", icon: ScrollText },
     ],
   },
   {

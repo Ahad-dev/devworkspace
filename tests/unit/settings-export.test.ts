@@ -51,6 +51,7 @@ describe("data export", () => {
       "work_handoffs",
       "work_session_segments",
       "work_sessions",
+      "work_summaries",
     ]
     expect(EXPORT_TABLES.map((t) => t.table).sort()).toEqual([...tables].sort())
     // Personal tokens are credentials: never exported, not even as hashes (Plan P15.1).
@@ -112,6 +113,7 @@ describe("default task view", () => {
     expect(parseTaskViewPreference({ task_view: { layout: "board", sort: "due" } })).toEqual({
       layout: "board",
       sort: "due",
+      done: "today",
     })
     expect(parseTaskViewPreference({ task_view: { layout: "grid", sort: "chaos" } })).toEqual(
       DEFAULT_TASK_VIEW,
@@ -121,7 +123,7 @@ describe("default task view", () => {
   })
 
   it("applies the default unless the URL says otherwise", () => {
-    const board = { layout: "board" as const, sort: "due" as const }
+    const board = { layout: "board" as const, sort: "due" as const, done: "today" as const }
     expect(parseTaskFilters({}, board)).toMatchObject({ layout: "board", sort: "due" })
     expect(parseTaskFilters({ layout: "list" }, board)).toMatchObject({ layout: "list" })
     expect(parseTaskFilters({ sort: "title" }, board)).toMatchObject({ sort: "title" })

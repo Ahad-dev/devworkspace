@@ -170,6 +170,12 @@ Spec §15.4's guardrails apply:
   the description, comment text, other tasks or vault data. The secret guard checks the text first; if it flags
   anything nothing is sent and the owner writes the notes. The draft only fills the notes box (kept in memory) and
   is saved when the owner presses Save; neither the text nor the reply is logged.
+- **Work summary (Phase 18).** "Write summary" on `/summary` sends, only when the owner clicks it, the facts of
+  the chosen period for one project or all: project names, task titles, statuses and status changes, label names,
+  parent task titles and the owner's focus notes (at most 400 facts, 60,000 characters). Never descriptions,
+  comment text, next actions or vault data. The secret guard checks the text first; if it flags anything nothing is
+  sent. Claude returns points the owner edits; a summary is stored (`work_summaries`, history) only on Copy & save
+  or Save, after the secret guard checks the final text. Neither the facts nor the reply are logged.
 - **Retention.** Anthropic processes the text under its API terms. Don't paste anything a client asked you not to
   share with service providers.
 

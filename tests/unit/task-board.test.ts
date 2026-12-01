@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { boardColumns, parseTaskFilters } from "@/features/tasks/utils"
+import {
+  boardColumns,
+  DEFAULT_TASK_VIEW,
+  DONE_WINDOW_FOOTERS,
+  DONE_WINDOWS,
+  parseTaskFilters,
+  parseTaskViewPreference,
+} from "@/features/tasks/utils"
 
 /** The board as the default view (Plan P10.1): which columns show, and which views stay lists. */
 const columnsFor = (sp: Record<string, string>) => boardColumns(parseTaskFilters(sp))
@@ -39,5 +46,38 @@ describe("list-only views", () => {
     expect(parseTaskFilters({ view: "completed", layout: "board" }).layout).toBe("list")
     expect(parseTaskFilters({ view: "archived" }).layout).toBe("list")
     expect(parseTaskFilters({ view: "upcoming" }).layout).toBe("board")
+  })
+})
+
+describe("the Done column's window (Plan P18.4)", () => {
+  it("shows today's done tasks unless the owner saved another window", () => {
+    expect(DEFAULT_TASK_VIEW.done).toBe("today")
+    expect(parseTaskViewPreference(null).done).toBe("today")
+    expect(parseTaskViewPreference({ task_view: { layout: "board" } }).done).toBe("today")
+    expect(parseTaskViewPreference({ task_view: { done: "week" } })).toEqual({
+      ...DEFAULT_TASK_VIEW,
+      done: "week",
+    })
+    expect(parseTaskViewPreference({ task_view: { done: "two-weeks", sort: "due" } })).toEqual({
+      layout: "board",
+      sort: "due",
+      done: "two-weeks",
+    })
+    expect(parseTaskViewPreference({ task_view: { done: 14 } }).done).toBe("today")
+    expect(parseTaskViewPreference({ task_view: { done: "forever" } }).done).toBe("today")
+  })
+
+  it("lets the URL override the saved window for one visit", () => {
+    const saved = parseTaskViewPreference({ task_view: { done: "week" } })
+    expect(parseTaskFilters({}, saved).done).toBe("week")
+    expect(parseTaskFilters({ done: "today" }, saved).done).toBe("today")
+  })
+
+  it("has a footer for every window", () => {
+    expect(DONE_WINDOWS.map((w) => DONE_WINDOW_FOOTERS[w])).toEqual([
+      "Done today.",
+      "Done this week.",
+      "Done in the last 14 days.",
+    ])
   })
 })

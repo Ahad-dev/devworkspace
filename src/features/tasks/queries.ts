@@ -15,8 +15,8 @@ import {
   TASK_LIST_SELECT,
 } from "./selects"
 import {
-  BOARD_DONE_DAYS,
   compareTasks,
+  doneSince,
   flattenLabels,
   isOverdue,
   missingNextAction,
@@ -39,7 +39,11 @@ export type { TaskLabel }
 
 /* Lists --------------------------------------------------------------------- */
 
-export async function listTasks(filters: TaskFilters, scope: { projectId?: string } = {}) {
+/** `timeZone` is the owner's: the board's Done window (Plan P18.4) starts at their midnight. */
+export async function listTasks(
+  filters: TaskFilters,
+  scope: { projectId?: string; timeZone: string },
+) {
   await requireUser()
   const supabase = await createClient()
   const board = filters.layout === "board"
@@ -82,10 +86,12 @@ export async function listTasks(filters: TaskFilters, scope: { projectId?: strin
       // "All" is the open queue: Done has its own view, except on the board's Done column.
       if (filters.statuses.length) q = q.in("status", filters.statuses)
       else if (!board && filters.view === "all") q = q.neq("status", "done")
-      else if (board && filters.view === "all") {
-        // The board's Done column keeps recent work only, so old Done tasks can't crowd open
-        // ones out of the one-page board (Plan P10.1). The timestamp is quoted for or().
-        const since = new Date(Date.now() - BOARD_DONE_DAYS * 86_400_000).toISOString()
+      if (board && filters.view === "all") {
+        // The board's Done column keeps recent work only: today by default, or this week or 14
+        // days (Plan P18.4), so old Done tasks can't crowd open ones out of the one-page board
+        // (Plan P10.1). It applies with a status filter too, so the column matches its footer.
+        // The timestamp is quoted for or().
+        const since = doneSince(filters.done, Date.now(), scope.timeZone)
         q = q.or(`status.neq.done,completed_at.gte."${since}"`)
       }
   }

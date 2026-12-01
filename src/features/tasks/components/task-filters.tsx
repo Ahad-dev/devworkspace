@@ -32,7 +32,10 @@ import {
 import { cn } from "@/lib/utils"
 import { SelectToggle } from "./task-selection"
 import {
+  boardColumns,
   DEFAULT_TASK_VIEW,
+  DONE_WINDOW_LABELS,
+  DONE_WINDOWS,
   LIST_ONLY_VIEWS,
   TASK_VIEWS,
   TASK_VIEW_LABELS,
@@ -57,7 +60,7 @@ export function TaskFilters({
   defaults = DEFAULT_TASK_VIEW,
 }: {
   counts: { inbox: number; blocked: number }
-  /** The user's saved layout and sort: the URL only records departures from them. */
+  /** The user's saved layout, sort and Done window: the URL only records departures from them. */
   defaults?: TaskViewDefaults
   /** Global views only: hidden when the page is scoped to one project. */
   projects?: Option[]
@@ -97,8 +100,12 @@ export function TaskFilters({
   }
 
   const statusFilterable = filters.view === "all" || filters.view === "archived"
+  // The Done window (Plan P18.4) only shapes the All board's Done column, so it shows with it.
+  const doneFilterable =
+    filters.layout === "board" && filters.view === "all" && boardColumns(filters).includes("done")
   const activeCount =
     (filters.q ? 1 : 0) +
+    (doneFilterable && filters.done !== defaults.done ? 1 : 0) +
     (statusFilterable ? filters.statuses.length : 0) +
     filters.priorities.length +
     filters.flags.length +
@@ -246,6 +253,27 @@ export function TaskFilters({
             ]}
             onToggle={(v) => toggle("flags", filters.flags, v)}
           />
+
+          {doneFilterable ? (
+            <Select
+              value={filters.done}
+              onValueChange={(v) => update({ done: v === defaults.done ? null : v })}
+            >
+              <SelectTrigger size="sm" aria-label="Show done tasks from" className="w-44">
+                <span className="flex items-center gap-1">
+                  <span className="text-muted-foreground">Done:</span>
+                  <SelectValue />
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                {DONE_WINDOWS.map((w) => (
+                  <SelectItem key={w} value={w}>
+                    {DONE_WINDOW_LABELS[w]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : null}
 
           {/* The board orders each column itself, so sorting is a list-only control. */}
           {filters.layout === "list" &&

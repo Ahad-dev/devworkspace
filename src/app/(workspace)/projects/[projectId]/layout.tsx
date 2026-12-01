@@ -1,8 +1,9 @@
 import { Suspense } from "react"
 import Link from "next/link"
-import { ChevronLeft } from "lucide-react"
+import { ChevronLeft, ScrollText } from "lucide-react"
 
 import { PageContainer } from "@/components/shared/page-header"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ProjectStatusBadge, projectTypeLabel } from "@/features/projects/components/project-badges"
 import { ProjectActions } from "@/features/projects/components/project-actions"
@@ -49,12 +50,21 @@ async function ProjectHeader({ params }: { params: Promise<{ projectId: string }
           <span>{projectTypeLabel(project.project_type)}</span>
         </div>
       </div>
-      <ProjectActions
-        projectId={project.id}
-        projectName={project.name}
-        archived={project.status === "archived"}
-        counts={counts}
-      />
+      <div className="flex shrink-0 items-center gap-2">
+        {/* Plan P18.3: what was done in this project, and an update for the client. */}
+        <Button asChild variant="outline" size="sm">
+          <Link href={`/summary?project=${project.id}`}>
+            <ScrollText />
+            Summary
+          </Link>
+        </Button>
+        <ProjectActions
+          projectId={project.id}
+          projectName={project.name}
+          archived={project.status === "archived"}
+          counts={counts}
+        />
+      </div>
     </div>
   )
 }

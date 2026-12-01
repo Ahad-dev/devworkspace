@@ -47,6 +47,11 @@ Supabase (hosted dev project; Auth, Postgres + RLS, Storage), Vitest, Playwright
   on" line and that project's Claude Code session branches and minutes are sent to Anthropic's API, only after the
   secret guard passes. Never descriptions, comment text or vault data. The draft is saved only when the owner presses
   Save, and is never logged.
+- Work summary (Phase 18), owner's decision 2026-12-01: when the owner clicks "Write summary", the chosen period's
+  facts for one project or all of them are sent to Anthropic's API: project names, task titles, statuses and status
+  changes, label names, parent task titles and the owner's focus notes, only after the secret guard passes. Never
+  descriptions, comment text, next actions or vault data. The text is saved (history) only on Copy & save or Save,
+  and neither the facts nor the reply are logged.
 - Claude Code tracking (Phase 15): personal tokens (`dwt_…`) are stored as SHA-256 hashes only and shown once.
   Claude never asks for, types or reads the owner's token or `~/.claude/devworkspace.json`; tests use throwaway
   tokens for throwaway users. The hook sends only time and place, never prompts or replies.

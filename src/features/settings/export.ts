@@ -49,6 +49,8 @@ export const EXPORT_TABLES: { table: TableName; orderBy: string[] }[] = [
   { table: "claude_events", orderBy: ["id"] },
   // Focus timer (Plan P17.1).
   { table: "focus_periods", orderBy: ["id"] },
+  // Work summaries the owner saved (Plan P18.1).
+  { table: "work_summaries", orderBy: ["id"] },
   { table: "activity_events", orderBy: ["id"] },
 ]
 

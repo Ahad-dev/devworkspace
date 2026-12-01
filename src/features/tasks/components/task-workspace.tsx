@@ -21,12 +21,7 @@ import {
   listRepositoryOptions,
   listTasks,
 } from "../queries"
-import {
-  BOARD_DONE_DAYS,
-  boardColumns,
-  parseTaskFilters,
-  type TaskFilters as Filters,
-} from "../utils"
+import { boardColumns, parseTaskFilters, type TaskFilters as Filters } from "../utils"
 import { QuickTaskDialog } from "./quick-task-dialog"
 import { TaskBoard } from "./task-board"
 import { TaskFilters } from "./task-filters"
@@ -103,7 +98,10 @@ async function Results({
 }) {
   const [sp, profile] = await Promise.all([searchParams, getMyProfile()])
   const filters = parseTaskFilters(sp, profile.taskView)
-  const { tasks, total, page, pageSize } = await listTasks(filters, { projectId: project?.id })
+  const { tasks, total, page, pageSize } = await listTasks(filters, {
+    projectId: project?.id,
+    timeZone: profile.timezone,
+  })
 
   if (tasks.length === 0) {
     return <TasksEmpty filters={filters} project={project} canCreate={canCreate} />
@@ -134,7 +132,7 @@ async function Results({
           }
           doneFooter={
             filters.view === "all" && columns.includes("done")
-              ? { href: completedHref, days: BOARD_DONE_DAYS }
+              ? { href: completedHref, window: filters.done }
               : undefined
           }
         />
