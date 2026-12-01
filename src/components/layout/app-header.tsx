@@ -3,6 +3,8 @@ import { Suspense } from "react"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
+import { FocusHeaderServer } from "@/features/focus/components/focus-header-server"
+import { FocusSync } from "@/features/focus/components/focus-sync"
 import { ActiveSessionServer } from "@/features/sessions/components/active-session-server"
 import { AppBreadcrumbs } from "./app-breadcrumbs"
 import { CommandMenu } from "./command-menu"
@@ -23,6 +25,11 @@ export function AppHeader() {
         </Suspense>
       </div>
       <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* Focus timer (Plan P17.3): streams in while a period runs; it is also the alarm. */}
+        <Suspense fallback={null}>
+          <FocusHeaderServer />
+        </Suspense>
+        <FocusSync />
         {/* Running work session (Spec FR-07): streams in; absent when nothing is running. */}
         <Suspense fallback={null}>
           <ActiveSessionServer />

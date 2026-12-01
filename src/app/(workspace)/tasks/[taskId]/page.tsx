@@ -1,7 +1,14 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import Link from "next/link"
-import { Archive, ChevronLeft, CircleSlash, FileText, Merge } from "lucide-react"
+import {
+  Archive,
+  ChevronLeft,
+  CircleSlash,
+  FileText,
+  Focus as FocusIcon,
+  Merge,
+} from "lucide-react"
 
 import { Markdown } from "@/components/shared/markdown"
 import { PageContainer } from "@/components/shared/page-header"
@@ -28,6 +35,8 @@ import {
   listRepositoryOptions,
   listTaskOptions,
 } from "@/features/tasks/queries"
+import { getTaskFocus } from "@/features/focus/queries"
+import { formatDuration } from "@/features/sessions/utils"
 import { TaskSessionHistory, TaskWorkPanel } from "@/features/sessions/components/task-work-panel"
 import { getActiveSession, getTaskContinuity } from "@/features/sessions/queries"
 import { isOverdue } from "@/features/tasks/utils"
@@ -89,6 +98,7 @@ async function TaskDetail({ taskId }: { taskId: string }) {
     repositories,
     documents,
     mergedInto,
+    focusTime,
   ] = await Promise.all([
     getTaskRelations(task),
     listLabels(),
@@ -99,6 +109,7 @@ async function TaskDetail({ taskId }: { taskId: string }) {
     listRepositoryOptions(task.project_id),
     listTaskDocuments(task.id),
     getMergedInto(task.merged_into_task_id),
+    getTaskFocus(task.id),
   ])
   // Timers render from this instant on the server and during hydration, then tick live.
   const renderedAt = await requestTime()
@@ -272,6 +283,25 @@ async function TaskDetail({ taskId }: { taskId: string }) {
               ) : (
                 <span className="text-muted-foreground">-</span>
               )}
+            </Detail>
+            {/* Plan P17.4: focus time on this task, and a way to start more. */}
+            <Detail label="Focus">
+              <span className="flex flex-col items-start gap-1">
+                <span className={focusTime.seconds ? undefined : "text-muted-foreground"}>
+                  {focusTime.seconds
+                    ? `${formatDuration(focusTime.seconds)} in ${focusTime.count} ${focusTime.count === 1 ? "period" : "periods"}`
+                    : "-"}
+                </span>
+                {!archived && task.status !== "done" ? (
+                  <Link
+                    href={`/focus?task=${task.id}`}
+                    className="inline-flex items-center gap-1 underline-offset-4 hover:underline"
+                  >
+                    <FocusIcon className="size-3.5" aria-hidden />
+                    Focus on this task
+                  </Link>
+                ) : null}
+              </span>
             </Detail>
             <Detail label="Due">
               <DueDate dueAt={task.due_at} overdue={isOverdue(task)} timeZone={tz} />

@@ -23,6 +23,8 @@ import {
 } from "@/features/dashboard/queries"
 import { greeting } from "@/features/dashboard/utils"
 import { LiveRefresh } from "@/features/claude/components/live-refresh"
+import { FocusOverview } from "@/features/focus/components/focus-overview"
+import { getCurrentFocus as getFocusTimer, getFocusStats } from "@/features/focus/queries"
 import { WorkingNow } from "@/features/claude/components/working-now"
 import { hasTrackingToken, listWorkingNow } from "@/features/claude/queries"
 import { getMyProfile } from "@/features/profile/queries"
@@ -73,6 +75,8 @@ async function Dashboard() {
     working,
     projectOptions,
     trackingSetUp,
+    focusStats,
+    focusNow,
   ] = await Promise.all([
     getDashboardSummary(),
     getCurrentFocus(),
@@ -83,6 +87,8 @@ async function Dashboard() {
     listWorkingNow(now),
     listProjectOptions(),
     hasTrackingToken(),
+    getFocusStats(now, tz),
+    getFocusTimer(),
   ])
   const name = profile.displayName?.trim().split(/\s+/)[0]
   const headline = [
@@ -169,6 +175,20 @@ async function Dashboard() {
           </div>
 
           <div className="flex min-w-0 flex-col gap-8">
+            {/* Plan P17.4: progress toward the daily focus goal. */}
+            <DashboardSection
+              title="Focus"
+              id="focus-timer-heading"
+              action={<SectionLink href="/focus">Open</SectionLink>}
+            >
+              <FocusOverview
+                todayCount={focusStats.todayCount}
+                todaySeconds={focusStats.todaySeconds}
+                goal={profile.focus.dailyGoal}
+                current={focusNow}
+              />
+            </DashboardSection>
+
             <DashboardSection title="Attention required" id="attention-heading">
               <AttentionTiles summary={summary} />
             </DashboardSection>

@@ -2,7 +2,8 @@
 // key and costs nothing. Playwright starts it as a second webServer and points the dev server's
 // ANTHROPIC_BASE_URL here. It answers every message with the same two drafts, suggests the first
 // project listed in the request, and counts requests so a test can prove nothing was sent. For
-// "Merge tasks" (recognised by its system prompt) it combines the headings it was given.
+// "Merge tasks" (recognised by its system prompt) it combines the headings it was given; for focus
+// notes it writes one line naming the task.
 import http from "node:http"
 
 const port = Number(process.env.FAKE_ANTHROPIC_PORT ?? 3999)
@@ -27,6 +28,12 @@ function reply(body) {
   const system = typeof body?.system === "string" ? body.system : JSON.stringify(body?.system ?? "")
   if (system.includes("combine several tasks")) {
     return message(body, mergeReply(text))
+  }
+  // Focus notes (Plan P17.5): a line naming the task it was given.
+  if (system.includes("notes for one focus period")) {
+    const task = /^Task: (.+)$/m.exec(text)?.[1] ?? "the task"
+    const now = /^Status now: (.+)$/m.exec(text)?.[1] ?? "unknown"
+    return message(body, { notes: `- Worked on ${task}; it is ${now} now.` })
   }
   const project = /Active projects:\n- (.+)/.exec(text)?.[1] ?? null
   const output = {

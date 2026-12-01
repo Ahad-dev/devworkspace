@@ -180,6 +180,13 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
       folder_key: "c:/audit/web",
       project_id: id.project,
     })
+    const focus = await a.client.rpc("start_focus_period", {
+      p_kind: "focus",
+      p_planned_seconds: 1500,
+      p_task_id: id.task!,
+    })
+    expect(focus.error).toBeNull()
+    id.focus = focus.data!
   })
 
   afterAll(async () => {
@@ -302,6 +309,11 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
       key: byId("claudeFolder"),
       patch: { folder_key: "taken" },
       intrude: () => ({ folder_key: "c:/intruder", project_id: id.project }),
+    },
+    focus_periods: {
+      key: byId("focus"),
+      patch: { notes: "Taken over" },
+      intrude: () => ({ owner_id: a.id, kind: "focus", planned_seconds: 1500, task_id: id.task }),
     },
     vault_keys: {
       key: byId("vault"),

@@ -41,6 +41,12 @@ Supabase (hosted dev project; Auth, Postgres + RLS, Storage), Vitest, Playwright
 - "Paste from client" (Phase 13) and "Merge tasks" (Phase 14), owner's decisions 2026-11-30, send a pasted client
   message, or the text of the tasks chosen for a merge, to Anthropic's API to draft tasks, only after the secret guard
   passes and only when the owner asks; vault data and other records never are. Drafts are saved only when the owner confirms. Pasted text and model replies are never logged.
+- Focus notes (Phase 17), owner's decision 2026-12-01: when a focus period tied to a task ends and the owner's
+  "Draft notes with Claude" setting is on (default on, can be turned off), the task's title, status at the start and
+  now, next action, subtask titles and statuses, the task's activity summaries during the period, the owner's "focus
+  on" line and that project's Claude Code session branches and minutes are sent to Anthropic's API, only after the
+  secret guard passes. Never descriptions, comment text or vault data. The draft is saved only when the owner presses
+  Save, and is never logged.
 - Claude Code tracking (Phase 15): personal tokens (`dwt_…`) are stored as SHA-256 hashes only and shown once.
   Claude never asks for, types or reads the owner's token or `~/.claude/devworkspace.json`; tests use throwaway
   tokens for throwaway users. The hook sends only time and place, never prompts or replies.

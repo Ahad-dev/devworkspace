@@ -281,6 +281,81 @@ export type Database = {
           },
         ]
       }
+      focus_periods: {
+        Row: {
+          created_at: string
+          cycle: number
+          ended_at: string | null
+          focused_seconds: number | null
+          id: string
+          intention: string | null
+          kind: Database["public"]["Enums"]["focus_kind"]
+          notes: string | null
+          owner_id: string
+          paused_at: string | null
+          paused_seconds: number
+          planned_seconds: number
+          project_id: string | null
+          started_at: string
+          status: Database["public"]["Enums"]["focus_status"]
+          task_id: string | null
+          task_status_at_start: Database["public"]["Enums"]["task_status"] | null
+        }
+        Insert: {
+          created_at?: string
+          cycle?: number
+          ended_at?: string | null
+          focused_seconds?: number | null
+          id?: string
+          intention?: string | null
+          kind: Database["public"]["Enums"]["focus_kind"]
+          notes?: string | null
+          owner_id?: string
+          paused_at?: string | null
+          paused_seconds?: number
+          planned_seconds: number
+          project_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["focus_status"]
+          task_id?: string | null
+          task_status_at_start?: Database["public"]["Enums"]["task_status"] | null
+        }
+        Update: {
+          created_at?: string
+          cycle?: number
+          ended_at?: string | null
+          focused_seconds?: number | null
+          id?: string
+          intention?: string | null
+          kind?: Database["public"]["Enums"]["focus_kind"]
+          notes?: string | null
+          owner_id?: string
+          paused_at?: string | null
+          paused_seconds?: number
+          planned_seconds?: number
+          project_id?: string | null
+          started_at?: string
+          status?: Database["public"]["Enums"]["focus_status"]
+          task_id?: string | null
+          task_status_at_start?: Database["public"]["Enums"]["task_status"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focus_periods_project_owner_fkey"
+            columns: ["project_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "owner_id"]
+          },
+          {
+            foreignKeyName: "focus_periods_task_owner_fkey"
+            columns: ["task_id", "owner_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "owner_id"]
+          },
+        ]
+      }
       vault_keys: {
         Row: {
           id: string
@@ -1783,6 +1858,14 @@ export type Database = {
         Args: { p_remote: string }
         Returns: string
       }
+      finish_focus_period: {
+        Args: { p_next?: Json; p_outcome: string; p_period_id: string }
+        Returns: Json
+      }
+      pause_focus_period: {
+        Args: { p_period_id: string }
+        Returns: undefined
+      }
       pause_work_session: {
         Args: {
           p_ended_at?: string
@@ -1803,6 +1886,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      resume_focus_period: {
+        Args: { p_period_id: string }
+        Returns: undefined
+      }
       resume_work_session: {
         Args: { p_session_id: string }
         Returns: undefined
@@ -1812,6 +1899,16 @@ export type Database = {
           p_handoff: Json
           p_session_id: string
           p_update_task_next_action?: boolean
+        }
+        Returns: string
+      }
+      start_focus_period: {
+        Args: {
+          p_cycle?: number
+          p_intention?: string
+          p_kind: Database["public"]["Enums"]["focus_kind"]
+          p_planned_seconds: number
+          p_task_id?: string
         }
         Returns: string
       }
@@ -1849,6 +1946,7 @@ export type Database = {
         | "task.archived"
         | "task.restored"
         | "task.merged"
+        | "task.focused"
         | "task.deleted"
         | "task.comment_added"
         | "task.dependency_added"
@@ -1896,6 +1994,8 @@ export type Database = {
         | "vault.recovery_key_changed"
         | "vault.reset"
       claude_event_kind: "start" | "prompt" | "stop" | "end"
+      focus_kind: "focus" | "short_break" | "long_break"
+      focus_status: "running" | "paused" | "completed" | "cancelled"
       priority_level:
         | "urgent"
         | "high"
@@ -2105,6 +2205,7 @@ export const Constants = {
         "task.archived",
         "task.restored",
         "task.merged",
+        "task.focused",
         "task.deleted",
         "task.comment_added",
         "task.dependency_added",
@@ -2153,6 +2254,8 @@ export const Constants = {
         "vault.reset",
       ],
       claude_event_kind: ["start", "prompt", "stop", "end"],
+      focus_kind: ["focus", "short_break", "long_break"],
+      focus_status: ["running", "paused", "completed", "cancelled"],
       priority_level: [
         "urgent",
         "high",

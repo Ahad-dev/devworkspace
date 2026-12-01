@@ -15,6 +15,8 @@ joined. Tests never call the real API: e2e runs a local fake (`tests/e2e/fake-an
 
 **Claude Code tracking** shows which projects your Claude Code sessions are working in (Overview → Working on now) and for how long (`/time`), from a hook that sends only time and place. Both update live, without a reload. Setup: Settings → Claude Code tracking, and [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
+**Focus** (`/focus`) is a Pomodoro-style timer: focus periods with short breaks and a long break every few, optionally on a task. It alerts with a chime, a desktop notification and the tab title, can start the next period on its own, tracks a daily goal and streak, and keeps notes per period, drafted by Claude for focus on a task (a setting).
+
 - **What it does:** [docs/DevWorkspace_Full_Product_and_Implementation_Specification.md](docs/DevWorkspace_Full_Product_and_Implementation_Specification.md)
 - **Build plan and progress:** [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - **Security rules:** [docs/SECURITY.md](docs/SECURITY.md)

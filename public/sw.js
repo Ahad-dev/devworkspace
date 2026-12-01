@@ -97,6 +97,27 @@ self.addEventListener("fetch", (event) => {
   // Everything else (RSC payloads, prefetches, API and auth calls) is left to the browser.
 })
 
+// Focus timer notifications (Plan P17.3): clicking one brings DevWorkspace forward, or opens it.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const path = event.notification.data && event.notification.data.path
+  const target = new URL(
+    typeof path === "string" && path.startsWith("/") ? path : "/focus",
+    self.location.origin,
+  )
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      if (open) {
+        await open.focus()
+        return
+      }
+      await self.clients.openWindow(target.href)
+    })(),
+  )
+})
+
 async function pageLoad(event) {
   try {
     const preloaded = await event.preloadResponse

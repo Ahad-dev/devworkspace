@@ -162,3 +162,21 @@ Shows which projects Claude Code sessions are working in (Overview → Working o
   `20261130165729_claude_sessions_realtime.sql` applied for this to work.
 - **Requirements.** Node 18 or later on the computer (for `fetch`), and `git` for the remote and branch.
 - **Turning it off.** Revoke the token in Settings, or remove the hooks block.
+
+## 8. Focus timer (Phase 17)
+
+A Pomodoro-style timer at `/focus`, with a compact timer in the header while a period runs.
+
+- **Where the state lives.** `focus_periods` in the database (one running or paused period per owner), so a
+  running timer survives reloads and shows on every device. Settings are in `profiles.preferences.focus`.
+- **Alerts need an open tab.** Each open tab arms the end of the period; the tab whose finish call wins plays the
+  chime, shows the notification and tells the others. With no tab open nothing alerts, and the next tab that
+  opens finishes the period at its planned end. A notification needs the browser's permission (asked when you
+  start a period or save the timer settings); if it was blocked, allow notifications for the site in the
+  browser's settings.
+- **Sound.** The chime is made with Web Audio after a click (Start or Resume); a browser may stay silent after a
+  reload until you click something in the page.
+- **Claude notes.** "Draft notes with Claude" (Timer settings) sends a focus period's task facts to the Claude
+  API when it ends (docs/SECURITY.md §9). It needs `ANTHROPIC_API_KEY`; without it, notes are typed by hand.
+- **Restoring a database** needs migrations `20261201120257_focus_activity_type.sql` and
+  `20261201120305_focus_periods.sql`.

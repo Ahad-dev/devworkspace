@@ -3,6 +3,7 @@ import {
   Boxes,
   ClipboardPaste,
   Clock,
+  Focus,
   FolderKanban,
   GitCompareArrows,
   KeyRound,
@@ -38,6 +39,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "My Work", href: "/my-work", icon: ListTodo },
       // Plan P15.3: Claude Code tracking replaces Work Sessions here (sessions stay in the palette).
       { title: "Time", href: "/time", icon: Clock },
+      // Plan P17.4: the focus timer.
+      { title: "Focus", href: "/focus", icon: Focus },
     ],
   },
   {

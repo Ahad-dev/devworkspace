@@ -31,6 +31,7 @@ describe("data export", () => {
       "document_attachments",
       "documents",
       "environment_variables",
+      "focus_periods",
       "environments",
       "profiles",
       "project_services",

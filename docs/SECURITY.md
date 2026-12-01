@@ -163,6 +163,13 @@ Spec §15.4's guardrails apply:
   (at most ten tasks, 60,000 characters) to draft one combined task, after the secret guard checks every text.
   Comments, links, sessions and other records are not sent. The merge itself runs in the database
   (`public.merge_tasks`, SECURITY DEFINER with explicit `auth.uid()` checks) only when the owner confirms.
+- **Focus notes (Phase 17).** When a focus period tied to a task ends and "Draft notes with Claude" is on (a
+  setting, default on), `draftFocusNotes` sends: the task's title, its status at the start of the period and now,
+  its next action, its subtasks' titles and statuses, the task's activity summaries during the period, the owner's
+  "focus on" line, and the branches and minutes of Claude Code sessions in that project during the period. Never
+  the description, comment text, other tasks or vault data. The secret guard checks the text first; if it flags
+  anything nothing is sent and the owner writes the notes. The draft only fills the notes box (kept in memory) and
+  is saved when the owner presses Save; neither the text nor the reply is logged.
 - **Retention.** Anthropic processes the text under its API terms. Don't paste anything a client asked you not to
   share with service providers.
 
