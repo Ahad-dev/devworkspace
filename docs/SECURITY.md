@@ -148,7 +148,7 @@ Spec §15.4's guardrails apply:
 - **Nothing is saved without the owner.** The model returns drafts only. The owner reviews, edits or unticks them
   and presses Create; the drafts then go through the same validation as any task (lengths, the secret guard).
 - **What is sent.** Only the pasted text, today's date, the owner's timezone and the names of their active
-  projects (so the model can suggest one). Never vault data, the owner's email or name, other records, or
+  projects (so the model can suggest one for each task). Never vault data, the owner's email or name, other records, or
   anything the owner did not paste.
 - **Secrets are stopped first.** The secret guard (`src/lib/security/secret-guard.ts`) checks the pasted text in
   the browser and again on the server; if it finds a key, token, private key or credential-bearing URL, nothing

@@ -33,6 +33,7 @@ type Draft = TaskDraft & { key: string; keep: boolean; editing: boolean }
 /**
  * Paste a client's message, get draft tasks, check them, create them (Plan P13.3). Reading sends the
  * message to Claude after the secret guard; nothing is saved until "Create". docs/SECURITY.md §9.
+ * Each draft has its own project, suggested by Claude, plus "Project for all" (Plan P19.3).
  */
 export function PasteFromClient({
   projects,
@@ -44,7 +45,6 @@ export function PasteFromClient({
   const router = useRouter()
   const [text, setText] = React.useState("")
   const [drafts, setDrafts] = React.useState<Draft[] | null>(null)
-  const [projectId, setProjectId] = React.useState("")
   const [error, setError] = React.useState<string | null>(null)
   const [reading, startReading] = React.useTransition()
   const [creating, startCreating] = React.useTransition()
@@ -90,7 +90,6 @@ export function PasteFromClient({
       setDrafts(
         r.drafts.map((d, i) => ({ ...d, key: `${stamp}-${i}`, keep: true, editing: false })),
       )
-      setProjectId(r.projectId ?? (projects.length === 1 ? (projects[0]?.id ?? "") : ""))
     })
   }
 
@@ -99,6 +98,15 @@ export function PasteFromClient({
   }
 
   const kept = drafts?.filter((d) => d.keep) ?? []
+  const missingProject = kept.some((d) => !d.project_id)
+  // "Project for all" shows the project when every draft shares one.
+  const shared = drafts?.every((d) => d.project_id && d.project_id === drafts[0]?.project_id)
+    ? (drafts[0]?.project_id ?? "")
+    : ""
+
+  function setAll(id: string) {
+    setDrafts((ds) => ds?.map((d) => ({ ...d, project_id: id })) ?? null)
+  }
 
   function create() {
     setError(null)
@@ -106,8 +114,8 @@ export function PasteFromClient({
       const r = await whenOnline(
         () =>
           createTasksFromDrafts({
-            projectId,
             tasks: kept.map((d) => ({
+              project_id: d.project_id,
               title: d.title,
               description: d.description,
               priority: d.priority,
@@ -121,8 +129,11 @@ export function PasteFromClient({
         setError(r.error)
         return
       }
-      toast.success(`Created ${r.count} task${r.count === 1 ? "" : "s"} in Inbox`)
-      router.push(`/projects/${r.projectId}/tasks`)
+      const many = r.projectIds.length > 1
+      toast.success(
+        `Created ${r.count} task${r.count === 1 ? "" : "s"} in Inbox${many ? ` across ${r.projectIds.length} projects` : ""}`,
+      )
+      router.push(many ? "/my-work?view=inbox" : `/projects/${r.projectIds[0]}/tasks`)
     })
   }
 
@@ -179,10 +190,10 @@ export function PasteFromClient({
           </p>
         </div>
         <Field className="w-full sm:w-64">
-          <FieldLabel htmlFor="paste-project">Project</FieldLabel>
-          <Select value={projectId} onValueChange={setProjectId}>
+          <FieldLabel htmlFor="paste-project">Project for all</FieldLabel>
+          <Select value={shared} onValueChange={setAll}>
             <SelectTrigger id="paste-project" className="w-full">
-              <SelectValue placeholder="Choose a project" />
+              <SelectValue placeholder="Different projects" />
             </SelectTrigger>
             <SelectContent>
               {projects.map((p) => (
@@ -213,15 +224,39 @@ export function PasteFromClient({
               className="mt-8"
             />
             <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <Field>
-                <FieldLabel htmlFor={`title-${d.key}`}>Heading</FieldLabel>
-                <Input
-                  id={`title-${d.key}`}
-                  value={d.title}
-                  onChange={(e) => update(d.key, { title: e.target.value })}
-                  maxLength={300}
-                />
-              </Field>
+              <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
+                <Field>
+                  <FieldLabel htmlFor={`title-${d.key}`}>Heading</FieldLabel>
+                  <Input
+                    id={`title-${d.key}`}
+                    value={d.title}
+                    onChange={(e) => update(d.key, { title: e.target.value })}
+                    maxLength={300}
+                  />
+                </Field>
+                <Field data-invalid={d.keep && !d.project_id}>
+                  <FieldLabel htmlFor={`project-${d.key}`}>Project</FieldLabel>
+                  <Select
+                    value={d.project_id}
+                    onValueChange={(v) => update(d.key, { project_id: v })}
+                  >
+                    <SelectTrigger
+                      id={`project-${d.key}`}
+                      className="w-full"
+                      aria-invalid={d.keep && !d.project_id}
+                    >
+                      <SelectValue placeholder="Choose a project" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {projects.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
               <div className="grid gap-3 sm:grid-cols-[9rem_10rem_1fr]">
                 <Field>
                   <FieldLabel htmlFor={`priority-${d.key}`}>Priority</FieldLabel>
@@ -299,6 +334,9 @@ export function PasteFromClient({
         ))}
       </ol>
 
+      {missingProject ? (
+        <p className="text-sm text-muted-foreground">Choose a project for each ticked draft.</p>
+      ) : null}
       {error ? <FormMessage status="error">{error}</FormMessage> : null}
 
       <div className="sticky bottom-0 -mx-4 flex gap-2 border-t bg-background/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
@@ -313,7 +351,7 @@ export function PasteFromClient({
           <ArrowLeft />
           Back
         </Button>
-        <Button onClick={create} disabled={creating || !projectId || kept.length === 0}>
+        <Button onClick={create} disabled={creating || missingProject || kept.length === 0}>
           {creating ? <Loader2 className="animate-spin" aria-hidden /> : <ListPlus />}
           Create {kept.length} task{kept.length === 1 ? "" : "s"}
         </Button>

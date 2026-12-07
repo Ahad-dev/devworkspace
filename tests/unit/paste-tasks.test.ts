@@ -72,6 +72,7 @@ describe("cleanup", () => {
       priority: "urgent" as const,
       due_date: "2026-12-04",
       next_action: "Create the OAuth client",
+      project: null,
     }
     const output: DraftOutput = {
       project: null,
@@ -81,9 +82,11 @@ describe("cleanup", () => {
       original: MESSAGE,
       today: "2026-11-30",
       pastedOn: "30 Nov 2026",
+      projects: [],
     })
     expect(drafts).toHaveLength(10)
     expect(drafts[0]).toEqual({
+      project_id: "",
       title: "Add Google sign-in",
       description: expect.stringContaining("> hey can u add google login asap"),
       priority: "urgent",
@@ -97,6 +100,47 @@ describe("cleanup", () => {
     expect(matchProject(" client  portal ", projects)).toBe(PROJECT_ID)
     expect(matchProject("Someone else's project", projects)).toBeNull()
     expect(matchProject(null, projects)).toBeNull()
+  })
+
+  it("gives each draft its own project: the task's, else the message's, else the only one (P19.3)", () => {
+    const OTHER_ID = "22222222-2222-4222-8222-222222222222"
+    const projects = [
+      { id: PROJECT_ID, name: "Client Portal" },
+      { id: OTHER_ID, name: "Docs Site" },
+    ]
+    const base = {
+      summary: "",
+      checklist: [],
+      priority: "medium" as const,
+      due_date: null,
+      next_action: null,
+    }
+    const context = { original: MESSAGE, today: "2026-11-30", pastedOn: "30 Nov 2026" }
+    const output: DraftOutput = {
+      project: "client portal",
+      tasks: [
+        { ...base, title: "Portal task", project: null },
+        { ...base, title: "Docs task", project: "Docs Site" },
+        { ...base, title: "Unknown", project: "Not one of mine" },
+      ],
+    }
+    expect(normalizeDrafts(output, { ...context, projects }).map((d) => d.project_id)).toEqual([
+      PROJECT_ID,
+      OTHER_ID,
+      PROJECT_ID,
+    ])
+    // No project for the message and several to choose from: the owner picks.
+    expect(
+      normalizeDrafts({ ...output, project: null }, { ...context, projects }).map(
+        (d) => d.project_id,
+      ),
+    ).toEqual(["", OTHER_ID, ""])
+    // Only one project: every draft goes there.
+    expect(
+      normalizeDrafts({ ...output, project: null }, { ...context, projects: [projects[0]!] }).map(
+        (d) => d.project_id,
+      ),
+    ).toEqual([PROJECT_ID, PROJECT_ID, PROJECT_ID])
   })
 })
 
@@ -140,26 +184,28 @@ describe("schemas", () => {
     expect(pasteInputSchema.safeParse({ text: "   " }).success).toBe(false)
   })
 
-  it("saves only known fields, at most ten tasks, with task rules", () => {
+  it("saves only known fields, at most ten tasks, each with its own project", () => {
     const task = {
+      project_id: PROJECT_ID,
       title: "Fix invoice total",
       description: "Totals are cut off.",
       priority: "high",
       due_date: "",
       next_action: "",
     }
-    expect(createDraftsSchema.safeParse({ projectId: PROJECT_ID, tasks: [task] }).data).toEqual({
-      projectId: PROJECT_ID,
+    expect(createDraftsSchema.safeParse({ tasks: [task] }).data).toEqual({
       tasks: [{ ...task, due_date: null, next_action: null }],
     })
     for (const bad of [
-      { projectId: PROJECT_ID, tasks: [] },
-      { projectId: PROJECT_ID, tasks: Array.from({ length: 11 }, () => task) },
-      { projectId: PROJECT_ID, tasks: [{ ...task, status: "done" }] },
-      { projectId: PROJECT_ID, tasks: [{ ...task, title: " " }] },
-      { projectId: PROJECT_ID, tasks: [{ ...task, description: "token ghp_" + "a".repeat(36) }] },
-      { projectId: "not-a-uuid", tasks: [task] },
-      { projectId: PROJECT_ID, tasks: [task], owner_id: PROJECT_ID },
+      { tasks: [] },
+      { tasks: Array.from({ length: 11 }, () => task) },
+      { tasks: [{ ...task, status: "done" }] },
+      { tasks: [{ ...task, title: " " }] },
+      { tasks: [{ ...task, description: "token ghp_" + "a".repeat(36) }] },
+      { tasks: [{ ...task, project_id: "" }] },
+      { tasks: [{ ...task, project_id: "not-a-uuid" }] },
+      { tasks: [task], owner_id: PROJECT_ID },
+      { projectId: PROJECT_ID, tasks: [task] },
     ]) {
       expect(createDraftsSchema.safeParse(bad).success, JSON.stringify(bad).slice(0, 80)).toBe(
         false,

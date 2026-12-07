@@ -31,7 +31,7 @@ export const draftOutputSchema = z.object({
   project: z
     .string()
     .nullable()
-    .describe("Exact name of the listed project the message is about, or null"),
+    .describe("Exact name of the listed project the message as a whole is about, or null"),
   tasks: z
     .array(
       z.object({
@@ -46,6 +46,10 @@ export const draftOutputSchema = z.object({
           .nullable()
           .describe("YYYY-MM-DD when the message gives a deadline, else null"),
         next_action: z.string().nullable().describe("First concrete step, or null"),
+        project: z
+          .string()
+          .nullable()
+          .describe("Exact name of the listed project this task is about, or null when unclear"),
       }),
     )
     .describe("One task per distinct request, at most 10"),
@@ -53,8 +57,9 @@ export const draftOutputSchema = z.object({
 
 export type DraftOutput = z.infer<typeof draftOutputSchema>
 
-/** A draft as the preview shows and edits it. */
+/** A draft as the preview shows and edits it. project_id is "" until a project is chosen. */
 export type TaskDraft = {
+  project_id: string
   title: string
   description: string
   priority: (typeof PRIORITIES)[number]
@@ -62,14 +67,17 @@ export type TaskDraft = {
   next_action: string
 }
 
-/** Saving: the same rules as any task (lengths, the secret guard), at most ten at once. */
+/**
+ * Saving: the same rules as any task (lengths, the secret guard), at most ten at once. Each draft
+ * names its own project (Plan P19.3).
+ */
 export const createDraftsSchema = z
   .object({
-    projectId: z.uuid("Choose a project"),
     tasks: z
       .array(
         z
           .object({
+            project_id: z.uuid("Choose a project"),
             title: taskTitle,
             description: optionalText(50000),
             priority: z.enum(PRIORITIES, "Choose a priority"),

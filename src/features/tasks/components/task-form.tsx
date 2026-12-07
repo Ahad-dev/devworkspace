@@ -61,15 +61,16 @@ export const EMPTY_TASK: TaskFormDefaults = {
 }
 
 /**
- * Full task form (Spec FR-06 fields; Plan P3.9). Used to create (project chosen here) and edit
- * (project fixed). Repository and parent choices come from the selected project; on the create
- * page, changing the project reloads them through the URL while the typed fields are kept.
+ * Full task form (Spec FR-06 fields; Plan P3.9). Used to create and edit; both choose the project
+ * here (editing moves the task, Plan P19.2). Repository and parent choices come from the selected
+ * project; changing the project reloads them through the URL while the typed fields are kept.
  */
 export function TaskForm({
   action,
   defaults,
   projects,
   projectId,
+  move,
   repositories,
   parentOptions,
   submitLabel,
@@ -77,9 +78,11 @@ export function TaskForm({
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>
   defaults: TaskFormDefaults
-  /** Create mode: the project picker. Omit when editing. */
+  /** The project picker. */
   projects?: Option[]
   projectId: string | null
+  /** Edit mode: the task's current project, to explain what a move does. */
+  move?: { fromProjectId: string; fromProjectName: string; subtaskCount: number }
   repositories: Option[]
   parentOptions: Option[]
   submitLabel: string
@@ -145,7 +148,14 @@ export function TaskForm({
               <Select
                 name="project_id"
                 value={projectId ?? undefined}
-                onValueChange={(v) => router.replace(`${pathname}?project=${v}`, { scroll: false })}
+                onValueChange={(v) =>
+                  router.replace(
+                    v === move?.fromProjectId ? pathname : `${pathname}?project=${v}`,
+                    {
+                      scroll: false,
+                    },
+                  )
+                }
               >
                 <SelectTrigger
                   id="project_id"
@@ -163,6 +173,11 @@ export function TaskForm({
                 </SelectContent>
               </Select>
             )}
+            {move && projectId && projectId !== move.fromProjectId ? (
+              <FieldDescription>
+                {moveNote(move, projects.find((p) => p.id === projectId)?.name ?? "")}
+              </FieldDescription>
+            ) : null}
             <FieldError errors={toFieldErrors(err("project_id"))} />
           </Field>
         ) : null}
@@ -342,4 +357,10 @@ export function TaskForm({
       </div>
     </form>
   )
+}
+
+function moveNote(move: { fromProjectName: string; subtaskCount: number }, toName: string): string {
+  const n = move.subtaskCount
+  const withSubtasks = n ? `, with its ${n} subtask${n === 1 ? "" : "s"},` : ""
+  return `Saving moves this task${withSubtasks} to ${toName}. Its repository, its parent task and its links to tasks that stay in ${move.fromProjectName} are cleared.`
 }

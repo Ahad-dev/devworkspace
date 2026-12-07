@@ -10,7 +10,7 @@ import { claudeFailure } from "@/lib/ai/errors"
 import { requireUser } from "@/lib/auth/session"
 import { createClient } from "@/lib/supabase/server"
 import { endOfDayInZone } from "@/lib/timezones"
-import { matchProject, normalizeDrafts } from "./describe"
+import { normalizeDrafts } from "./describe"
 import { buildUserMessage, DRAFT_MODEL, SYSTEM_PROMPT, todayIn } from "./prompt"
 import {
   createDraftsSchema,
@@ -27,11 +27,10 @@ import {
  */
 
 export type ReadResult =
-  | { ok: true; drafts: TaskDraft[]; projectId: string | null }
-  | { ok: false; error: string; notSetUp?: boolean }
+  { ok: true; drafts: TaskDraft[] } | { ok: false; error: string; notSetUp?: boolean }
 
 export type CreateResult =
-  { ok: true; count: number; projectId: string } | { ok: false; error: string }
+  { ok: true; count: number; projectIds: string[] } | { ok: false; error: string }
 
 const FROM_CLIENT_LABEL = { name: "From client", color: "blue" } as const
 
@@ -90,9 +89,10 @@ export async function readClientMessage(input: { text: string }): Promise<ReadRe
       original,
       today: today.date,
       pastedOn: today.label,
+      projects,
     })
     if (!drafts.length) return { ok: false, error: "No tasks were found in this message." }
-    return { ok: true, drafts, projectId: matchProject(response.parsed_output.project, projects) }
+    return { ok: true, drafts }
   } catch (error) {
     return { ok: false, error: claudeFailure(error, "paste") }
   }
@@ -108,15 +108,15 @@ export async function createTasksFromDrafts(input: CreateDraftsInput): Promise<C
     return { ok: false, error: `${where}${issue?.message ?? "Check the drafts."}` }
   }
   await requireUser()
-  const { projectId, tasks } = parsed.data
+  const { tasks } = parsed.data
   const [supabase, profile] = await Promise.all([createClient(), getMyProfile()])
 
-  // One insert: all the kept drafts are created, or none are.
+  // One insert: all the kept drafts are created, each in its own project, or none are.
   const { data, error } = await supabase
     .from("tasks")
     .insert(
       tasks.map((t) => ({
-        project_id: projectId,
+        project_id: t.project_id,
         title: t.title,
         description: t.description,
         priority: t.priority,
@@ -131,7 +131,7 @@ export async function createTasksFromDrafts(input: CreateDraftsInput): Promise<C
       ok: false,
       error:
         error?.code === "23503"
-          ? "That project isn't available. Pick another one."
+          ? "One of the projects isn't available. Pick another one."
           : "Couldn't create the tasks. Try again.",
     }
   }
@@ -154,7 +154,8 @@ export async function createTasksFromDrafts(input: CreateDraftsInput): Promise<C
       .insert(data.map((t) => ({ task_id: t.id, label_id: labelId })))
   }
 
+  const projectIds = [...new Set(tasks.map((t) => t.project_id))]
   revalidatePath("/my-work")
-  revalidatePath(`/projects/${projectId}`, "layout")
-  return { ok: true, count: data.length, projectId }
+  for (const id of projectIds) revalidatePath(`/projects/${id}`, "layout")
+  return { ok: true, count: data.length, projectIds }
 }

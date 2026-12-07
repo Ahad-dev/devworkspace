@@ -51,15 +51,28 @@ export function buildDescription(
   return parts.join("\n\n")
 }
 
+/**
+ * Each draft's project (Plan P19.3): the one Claude named for that task, else the one it named for
+ * the whole message, else the owner's only project; "" leaves the choice to the owner.
+ */
 export function normalizeDrafts(
   output: DraftOutput,
-  context: { original: string; today: string; pastedOn: string },
+  context: {
+    original: string
+    today: string
+    pastedOn: string
+    projects: { id: string; name: string }[]
+  },
 ): TaskDraft[] {
+  const overall =
+    matchProject(output.project, context.projects) ??
+    (context.projects.length === 1 ? (context.projects[0]?.id ?? null) : null)
   return output.tasks
     .map((t) => ({ ...t, title: clampTitle(t.title) }))
     .filter((t) => t.title.length > 0)
     .slice(0, MAX_DRAFTS)
     .map((t) => ({
+      project_id: matchProject(t.project, context.projects) ?? overall ?? "",
       title: t.title,
       description: buildDescription(t, context.original, context.pastedOn),
       priority: t.priority,

@@ -1888,6 +1888,10 @@ export type Database = {
         }
         Returns: string
       }
+      move_tasks: {
+        Args: { p_project_id: string; p_task_ids: string[] }
+        Returns: number
+      }
       normalize_folder: {
         Args: { p_folder: string }
         Returns: string
@@ -1985,6 +1989,7 @@ export type Database = {
         | "task.restored"
         | "task.merged"
         | "task.focused"
+        | "task.moved"
         | "task.deleted"
         | "task.comment_added"
         | "task.dependency_added"
@@ -2244,6 +2249,7 @@ export const Constants = {
         "task.restored",
         "task.merged",
         "task.focused",
+        "task.moved",
         "task.deleted",
         "task.comment_added",
         "task.dependency_added",

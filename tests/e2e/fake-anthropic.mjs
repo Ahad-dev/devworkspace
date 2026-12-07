@@ -1,7 +1,8 @@
 // A local stand-in for the Claude Messages API (Plan P13.4): e2e never calls the real API, needs no
 // key and costs nothing. Playwright starts it as a second webServer and points the dev server's
 // ANTHROPIC_BASE_URL here. It answers every message with the same two drafts, suggests the first
-// project listed in the request, and counts requests so a test can prove nothing was sent. For
+// project listed in the request for the message and the first draft and the second listed project
+// (if any) for the second draft, and counts requests so a test can prove nothing was sent. For
 // "Merge tasks" (recognised by its system prompt) it combines the headings it was given; for focus
 // notes it writes one line naming the task.
 import http from "node:http"
@@ -62,7 +63,10 @@ function reply(body) {
     const now = /^Status now: (.+)$/m.exec(text)?.[1] ?? "unknown"
     return message(body, { notes: `- Worked on ${task}; it is ${now} now.` })
   }
-  const project = /Active projects:\n- (.+)/.exec(text)?.[1] ?? null
+  const listed = [
+    ...(/Active projects:\n((?:- .+\n?)+)/.exec(text)?.[1] ?? "").matchAll(/^- (.+)$/gm),
+  ].map((m) => m[1])
+  const project = listed[0] ?? null
   const output = {
     project,
     tasks: [
@@ -73,6 +77,7 @@ function reply(body) {
         priority: "urgent",
         due_date: isoDay(new Date(Date.now() + 4 * 86_400_000)),
         next_action: "Create the Google OAuth client",
+        project,
       },
       {
         title: "Fix the invoice PDF total",
@@ -81,6 +86,7 @@ function reply(body) {
         priority: "high",
         due_date: null,
         next_action: null,
+        project: listed[1] ?? null,
       },
     ],
   }

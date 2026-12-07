@@ -6,8 +6,9 @@ an end-to-end encrypted password vault (values are encrypted in your browser; th
 ever holds ciphertext, see [docs/SECURITY.md](docs/SECURITY.md) §8), in one place.
 
 **Paste from client** (New → Paste from client) turns a client's message into draft tasks with a
-heading, summary and checklist, using the Claude API; you check the drafts before anything is
-saved. **Merge tasks** (Select on a board or list, or Merge with… on a task) turns tasks you'll do
+heading, summary and checklist, using the Claude API; Claude suggests a project for each draft,
+and you check the drafts (and their projects) before anything is saved. A task filed in the wrong
+project moves from **Edit task** (Project), taking its subtasks with it. **Merge tasks** (Select on a board or list, or Merge with… on a task) turns tasks you'll do
 as one piece of work into one: Claude writes the combined text, the main task keeps its history,
 and the others are archived pointing to it. Both need a server-only `ANTHROPIC_API_KEY`
 ([docs/SECURITY.md](docs/SECURITY.md) §9); merging still works without it, with the tasks' text

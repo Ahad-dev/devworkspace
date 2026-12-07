@@ -196,6 +196,17 @@ export async function listRepositoryOptions(projectId: string) {
   return data ?? []
 }
 
+/** How many direct subtasks a task has (Edit task says they move with it, Plan P19.2). */
+export async function countSubtasks(taskId: string) {
+  await requireUser()
+  const supabase = await createClient()
+  const { count } = await supabase
+    .from("tasks")
+    .select("id", { count: "exact", head: true })
+    .eq("parent_task_id", taskId)
+  return count ?? 0
+}
+
 /** Same-project tasks a task may link to as parent or dependency. */
 export async function listTaskOptions(projectId: string, excludeId?: string) {
   await requireUser()

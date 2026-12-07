@@ -150,6 +150,27 @@ export async function updateTask(
   await requireUser()
   const { due_date, ...fields } = parsed.data
   const supabase = await createClient()
+
+  // Another project chosen (Plan P19.2): move the task first, so the repository and parent saved
+  // below belong to the project it is now in.
+  const targetProject = text(formData, "project_id")
+  let movedFrom: string | null = null
+  if (targetProject) {
+    if (!isUuid(targetProject)) {
+      return { status: "error", fieldErrors: { project_id: ["Choose a project"] } }
+    }
+    const current = await projectOf(taskId)
+    if (!current) return { status: "error", message: "Task not found." }
+    if (current !== targetProject) {
+      const moved = await supabase.rpc("move_tasks", {
+        p_task_ids: [taskId],
+        p_project_id: targetProject,
+      })
+      if (moved.error) return moveError(moved.error)
+      movedFrom = current
+    }
+  }
+
   const { data, error } = await supabase
     .from("tasks")
     .update({
@@ -160,11 +181,32 @@ export async function updateTask(
     })
     .eq("id", taskId)
     .select("id, project_id")
-  if (error) return taskDbError(error)
+  if (movedFrom) revalidateTask(movedFrom)
+  if (error) {
+    const failed = taskDbError(error)
+    return movedFrom
+      ? {
+          ...failed,
+          message: `The task moved, but the other changes weren't saved. ${failed.message ?? "Check the fields."}`,
+        }
+      : failed
+  }
   if (!data?.length) return { status: "error", message: "Task not found." }
 
   revalidateTask(data[0]?.project_id, taskId)
   redirect(`/tasks/${taskId}`)
+}
+
+function moveError(error: DbError): FormState {
+  const message =
+    {
+      project_not_found: "That project isn't available. Pick another one.",
+      project_archived: "That project is archived. Restore it first, or pick another one.",
+      task_archived: "Archived tasks can't be moved. Restore it first.",
+      same_project: "The task is already in that project.",
+      task_not_found: "Task not found. Refresh and try again.",
+    }[error?.hint ?? ""] ?? "Couldn't move the task. Try again."
+  return { status: "error", fieldErrors: { project_id: [message] } }
 }
 
 /** Status change from the board, list menus and detail header. Blocked needs details. */

@@ -16,7 +16,9 @@ How to write each task:
 - priority: "urgent" only when the message says it is urgent, ASAP, blocking, or something is broken in production; "high" for a near deadline or strong wording; "low" for nice-to-haves or "when you have time"; otherwise "medium".
 - due_date: only when the message gives a deadline. Resolve relative dates such as "Friday", "next week" or "end of the month" against today's date and timezone below, and write YYYY-MM-DD. Otherwise null.
 - next_action: the first concrete step the developer could take, or null when it is unclear.
-- project: when the message is clearly about one of the listed projects, that project's exact name from the list; otherwise null.
+- project: when this task is clearly about one of the listed projects, that project's exact name from the list; otherwise null. Different tasks may belong to different projects.
+
+Also set the top-level project to the listed project the message as a whole is about, by its exact name, or null when it is unclear or covers several.
 
 Write in plain, simple English, even when the message mixes languages. Keep names, numbers, URLs and technical terms exactly as written. If the message has no actionable request, return one task that captures it as something to follow up on with the client.
 

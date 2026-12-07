@@ -475,5 +475,9 @@ describe("RLS audit: every table, owner allowed and everyone else denied", () =>
     }
     expect((await b.client.rpc("merge_tasks", mergeArgs)).error?.hint).toBe("task_not_found")
     expect((await anonClient().rpc("merge_tasks", mergeArgs)).error).not.toBeNull()
+    // Plan P19.1: so is moving a task to another project.
+    const moveArgs = { p_task_ids: [id.task!], p_project_id: id.project! }
+    expect((await b.client.rpc("move_tasks", moveArgs)).error?.hint).toBe("project_not_found")
+    expect((await anonClient().rpc("move_tasks", moveArgs)).error).not.toBeNull()
   })
 })
